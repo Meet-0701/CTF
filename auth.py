@@ -263,6 +263,7 @@ def login():
                 return render_template('login.html')
 
             session.clear()
+            session.permanent = True
             session['team_id']   = team['id']
             session['team_name'] = team['team_name']
             session['login_id']  = team.get('login_id') or team.get('username', '')
@@ -300,6 +301,7 @@ def admin_login():
                 return render_template('admin_login.html')
 
             session.clear()
+            session.permanent = True
             session['is_admin']       = True
             session['admin_username'] = admin['username']
             return redirect(url_for('admin.dashboard'))

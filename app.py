@@ -1,15 +1,28 @@
 import os
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
+from dotenv import load_dotenv
 from flask import Flask, render_template, redirect, url_for, session, flash, request, make_response
 from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.middleware.proxy_fix import ProxyFix
+
+load_dotenv()
 
 # Import database connection
 from database import get_db, db_connected, connection_error_message, check_db_connection
 
 # Load configuration and initialize app
 app = Flask(__name__)
-app.secret_key = os.getenv("SECRET_KEY", "cbi_default_fallback_secret_key_1337")
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
+
+app.config['SECRET_KEY'] = os.getenv("SECRET_KEY") or "cbi_ctf_fixed_secret_key_9f8e7d6c5b4a3210_1337"
+app.config['PERMANENT_SESSION_LIFETIME'] = timedelta(hours=12)
+_is_prod = bool(os.getenv("VERCEL") or os.getenv("VERCEL_ENV") or os.getenv("FLASK_ENV") == "production")
+app.config['SESSION_COOKIE_SECURE'] = _is_prod
+app.config['SESSION_COOKIE_SAMESITE'] = 'Lax'
+app.config['SESSION_COOKIE_HTTPONLY'] = True
+app.config['SESSION_COOKIE_PATH'] = '/'
+app.config['SESSION_REFRESH_EACH_REQUEST'] = True
 
 # Register Blueprints
 from auth import auth_bp, login_required
