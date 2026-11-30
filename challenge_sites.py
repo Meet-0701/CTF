@@ -7,7 +7,13 @@ challenge_sites_bp = Blueprint('challenge_sites', __name__, url_prefix='/challen
 
 # Helper to query challenge sqlite database
 def query_sqlite(query, one=False):
-    db_path = "challenge_data.db"
+    import shutil
+    import tempfile
+    src_db = os.path.join(os.path.dirname(os.path.abspath(__file__)), "challenge_data.db")
+    tmp_db = os.path.join(tempfile.gettempdir(), "challenge_data.db")
+    if not os.path.exists(tmp_db) and os.path.exists(src_db):
+        shutil.copy2(src_db, tmp_db)
+    db_path = tmp_db if os.path.exists(tmp_db) else src_db
     conn = sqlite3.connect(db_path)
     conn.row_factory = sqlite3.Row
     cursor = conn.cursor()

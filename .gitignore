@@ -15,6 +15,7 @@ env/
 
 # SQLite (local challenge DB)
 *.db
+!challenge_data.db
 
 # OS files
 .DS_Store
@@ -26,3 +27,4 @@ Thumbs.db
 
 # Logs
 *.log
+

@@ -1,0 +1,8 @@
+full detection CBI/
+app detection/
+link detection/
+password_checker/
+__pycache__/
+*.pyc
+.env
+.git/
