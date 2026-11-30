@@ -466,6 +466,69 @@ function initLockReveal() {
         }
     }
 
+    // ── Emergency fallback: force-show form after 6s total if anything hangs ──
+    // Started the moment unlock sequence begins; cancelled if sequence completes normally.
+    let emergencyTimer = null;
+    function armEmergencyFallback() {
+        emergencyTimer = setTimeout(() => {
+            console.warn('[Auth Lock] EMERGENCY FALLBACK: animation sequence did not complete within 6s. Force-showing login form.');
+            forceShowForm();
+        }, 6000);
+    }
+    function disarmEmergencyFallback() {
+        if (emergencyTimer) { clearTimeout(emergencyTimer); emergencyTimer = null; }
+    }
+
+    // Force-reveal form immediately (safe to call from any state)
+    function forceShowForm() {
+        try {
+            const overlay = document.getElementById('packet-overlay');
+            if (overlay) overlay.style.display = 'none';
+            lockScreen.style.display = 'none';
+            lockScreen.style.visibility = 'hidden';
+            document.body.classList.remove('locked-state-active');
+            document.body.classList.add('lock-revealed');
+            loginPanel.style.opacity = '1';
+            loginPanel.style.visibility = 'visible';
+            loginPanel.style.pointerEvents = 'auto';
+            loginPanel.classList.remove('decrypt-mode', 'hud-drawing');
+            // Unhide any staggered-hidden fields
+            ['group-username','group-password','submit-btn','register-link'].forEach(id => {
+                const el = document.getElementById(id) || loginPanel.querySelector('#' + id);
+                if (el) el.classList.remove('hud-field-hidden');
+            });
+            // Restore final text values directly (skip scramble)
+            const userLabel = document.getElementById('label-username') || loginPanel.querySelector('label[for="login_id"]');
+            const userInput = document.getElementById('login_id') || document.getElementById('username');
+            const passLabel = document.getElementById('label-password');
+            const passInput = document.getElementById('password');
+            const submitBtn = document.getElementById('submit-btn');
+            const registerLink = document.getElementById('register-link');
+            const headerTitle = loginPanel.querySelector('.glow-title');
+            if (headerTitle) headerTitle.textContent = 'ACCESS_POINT.EXE';
+            if (userLabel)   userLabel.textContent = 'LOGIN ID';
+            if (userInput)   userInput.placeholder = 'Enter Login ID...';
+            if (passLabel)   passLabel.textContent = 'PASS_CODE';
+            if (passInput)   passInput.placeholder = '••••••••';
+            if (submitBtn)   submitBtn.textContent = 'ESTABLISH CONNECTION';
+            if (registerLink) registerLink.textContent = 'REGISTER_TEAM.SH';
+            if (userInput) { userInput.style.visibility = 'visible'; userInput.focus(); }
+        } catch (err) {
+            console.error('[Auth Lock] forceShowForm error:', err);
+        }
+    }
+
+    // Wrap any promise with a max-duration timeout so no step can hang forever
+    function withTimeout(promise, ms, label) {
+        return Promise.race([
+            promise,
+            new Promise(resolve => setTimeout(() => {
+                console.warn('[Auth Lock] Step timeout (' + ms + 'ms): ' + label + ' — continuing.');
+                resolve();
+            }, ms))
+        ]);
+    }
+
     // Sequentially awaited unlock sequence once 2.5s hold completes
     async function triggerUnlockSequence() {
         if (!isHolding && !isUnlocked) return;
@@ -479,27 +542,34 @@ function initLockReveal() {
         const reduced = isReducedMotion();
         console.log('[Auth Lock] 2.5s hold complete. Playing unlock sequence. prefers-reduced-motion:', reduced);
 
-        // a. Progress ring flashes full-bright & Shackle unlock animation (~400ms) - await completion
-        progressRing.classList.add('flash-complete');
-        lockScreen.classList.add('unlocked');
-        await wait(400);
+        // Arm 6-second total emergency fallback immediately
+        armEmergencyFallback();
 
-        // b. THEN trigger brief CRT scanline flicker (~250ms) - await completion
-        if (crtScanline) {
-            crtScanline.classList.add('crt-flash-burst');
+        try {
+            // a. Progress ring flash & shackle unlock (~400ms)
+            progressRing.classList.add('flash-complete');
+            lockScreen.classList.add('unlocked');
+            await withTimeout(wait(400), 600, 'shackle unlock');
+
+            // b. CRT scanline flicker (~250ms)
+            if (crtScanline) crtScanline.classList.add('crt-flash-burst');
+            await withTimeout(wait(250), 400, 'scanline flicker');
+            if (crtScanline) crtScanline.classList.remove('crt-flash-burst');
+
+            // c. "ACCESS GRANTED — loading authentication module..." typewriter
+            // FIX Bug A: exact string with correct casing, spaces, em-dash
+            const grantedText = 'ACCESS GRANTED \u2014 loading authentication module...';
+            await withTimeout(typewritePromise(statusText, grantedText, 12), 1200, 'typewriter');
+            await withTimeout(wait(100), 200, 'post-typewriter pause');
+
+            // d. Data packet travel + expand + decrypt reveal
+            await withTimeout(dataPacketAndDecryptionSequence(), 5000, 'packet+decrypt sequence');
+        } catch (err) {
+            console.error('[Auth Lock] Unlock sequence error:', err);
+            forceShowForm();
+        } finally {
+            disarmEmergencyFallback();
         }
-        await wait(250);
-        if (crtScanline) {
-            crtScanline.classList.remove('crt-flash-burst');
-        }
-
-        // c. THEN start the "ACCESS GRANTED..." typewriter line and await completion (~700ms)
-        const grantedText = 'root@cbi:~$ ACCESS GRANTED \u2014 loading authentication module...';
-        await typewritePromise(statusText, grantedText, 12);
-        await wait(100);
-
-        // d. Data Packet Travel (~1.5s) + Expand into form (~200ms) + Decryption Reveal (~1.0s)
-        await dataPacketAndDecryptionSequence();
     }
 
     // Sequence: Glowing Data Packet Travel across network nodes, expanding into form at center
@@ -509,46 +579,72 @@ function initLockReveal() {
             return;
         }
 
-        // 1. Calculate trajectory coordinates
-        const lockRect = lockScreen.getBoundingClientRect();
-        const startX = lockRect.left + lockRect.width / 2;
-        const startY = lockRect.top + lockRect.height * 0.35; // Lock icon position
+        // FIX Bug B: Read loginPanel's ACTUAL on-screen position fresh at animation time,
+        // NOT from cached/stale values. On mobile, loginPanel may not be at viewport center
+        // due to flex layout + address bar height changes.
+        // Also: loginPanel may be hidden (opacity 0) but IS in layout flow, so
+        // getBoundingClientRect() gives the real coordinates.
+        const panelRect = loginPanel.getBoundingClientRect();
 
-        const endX = window.innerWidth / 2;
-        const endY = window.innerHeight / 2;
-        const targetWidth = Math.min(loginPanel.offsetWidth || 450, 450);
-        const targetHeight = loginPanel.offsetHeight || 420;
+        // If rect is degenerate (panel not in flow or zero-sized), fall back to viewport center
+        const hasValidRect = panelRect.width > 10 && panelRect.height > 10;
+
+        // Use dvh-safe viewport height: visualViewport if available (accounts for mobile address bar),
+        // otherwise window.innerHeight.
+        const vw = window.visualViewport ? window.visualViewport.width  : window.innerWidth;
+        const vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+
+        const lockRect = lockScreen.getBoundingClientRect();
+        const startX = lockRect.left + lockRect.width  / 2;
+        const startY = lockRect.top  + lockRect.height * 0.35;
+
+        // Target = center of the actual loginPanel rect (fresh), clamped to visible viewport
+        const endX = hasValidRect
+            ? Math.max(10, Math.min(vw - 10, panelRect.left + panelRect.width  / 2))
+            : vw / 2;
+        const endY = hasValidRect
+            ? Math.max(10, Math.min(vh - 10, panelRect.top  + panelRect.height / 2))
+            : vh / 2;
+
+        // Panel dimensions: use rect values if valid; fall back to reasonable mobile defaults
+        const targetWidth  = hasValidRect ? Math.min(panelRect.width,  vw * 0.92) : Math.min(450, vw * 0.92);
+        const targetHeight = hasValidRect ? Math.min(panelRect.height, vh * 0.90) : 420;
+
+        console.log('[Auth Lock] Packet target → endX:', endX, 'endY:', endY,
+                    'tw:', targetWidth, 'th:', targetHeight,
+                    'panelRect valid:', hasValidRect, 'vw:', vw, 'vh:', vh);
 
         // Dissolve the lock screen text & icon
         lockScreen.classList.add('fade-out');
 
-        // 2. Animate Data Packet Travel across multi-point network path (~1.5s) & expand at center (~200ms)
-        await animatePacketTravel(startX, startY, endX, endY, targetWidth, targetHeight);
+        // Animate Data Packet Travel + expand at center
+        await withTimeout(
+            animatePacketTravel(startX, startY, endX, endY, targetWidth, targetHeight),
+            4000, 'packet travel'
+        );
 
         // Lock screen is permanently hidden now
         lockScreen.style.display = 'none';
         lockScreen.style.visibility = 'hidden';
 
-        // 3. Form is established in place — execute HUD border draw-on + staggered decrypt sequence
+        // 3. Form is established — execute HUD border draw-on + staggered decrypt sequence
         loginPanel.classList.add('decrypt-mode');
         loginPanel.style.pointerEvents = 'none';
 
-        const userGroup = document.getElementById('group-username') || loginPanel.querySelector('.form-group:nth-of-type(1)');
-        const userLabel = document.getElementById('label-username') || loginPanel.querySelector('label[for="login_id"], label[for="username"]');
-        const userInput = document.getElementById('login_id') || document.getElementById('username');
-
-        const passGroup = document.getElementById('group-password') || loginPanel.querySelector('.form-group:nth-of-type(2)');
-        const passLabel = document.getElementById('label-password') || loginPanel.querySelector('label[for="password"]');
-        const passInput = document.getElementById('password');
-
-        const submitBtn = document.getElementById('submit-btn');
-        const registerLink = document.getElementById('register-link') || loginPanel.querySelector('a[href*="register"]');
-        const headerTitle = loginPanel.querySelector('.glow-title');
+        const userGroup    = document.getElementById('group-username')    || loginPanel.querySelector('.form-group:nth-of-type(1)');
+        const userLabel    = document.getElementById('label-username')     || loginPanel.querySelector('label[for="login_id"], label[for="username"]');
+        const userInput    = document.getElementById('login_id')           || document.getElementById('username');
+        const passGroup    = document.getElementById('group-password')    || loginPanel.querySelector('.form-group:nth-of-type(2)');
+        const passLabel    = document.getElementById('label-password')     || loginPanel.querySelector('label[for="password"]');
+        const passInput    = document.getElementById('password');
+        const submitBtn    = document.getElementById('submit-btn');
+        const registerLink = document.getElementById('register-link')      || loginPanel.querySelector('a[href*="register"]');
+        const headerTitle  = loginPanel.querySelector('.glow-title');
 
         // Initially hide input rows for staggered entrance
-        if (userGroup) userGroup.classList.add('hud-field-hidden');
-        if (passGroup) passGroup.classList.add('hud-field-hidden');
-        if (submitBtn) submitBtn.classList.add('hud-field-hidden');
+        if (userGroup)    userGroup.classList.add('hud-field-hidden');
+        if (passGroup)    passGroup.classList.add('hud-field-hidden');
+        if (submitBtn)    submitBtn.classList.add('hud-field-hidden');
         if (registerLink) registerLink.classList.add('hud-field-hidden');
 
         // Trigger HUD scanner border SVG draw-on (~300ms)
@@ -557,34 +653,34 @@ function initLockReveal() {
             headerTitle.style.visibility = 'visible';
             decryptText(headerTitle, 'ACCESS_POINT.EXE', 200);
         }
-        await wait(300);
+        await withTimeout(wait(300), 500, 'HUD border draw');
 
-        // Staggered field decryptions
         // Step A: Login ID Field
         if (userGroup) userGroup.classList.remove('hud-field-hidden');
-        const p1 = decryptText(userLabel, 'LOGIN ID', 180);
-        const p2 = decryptText(userInput, 'Enter Login ID...', 180, true);
-        await wait(150);
+        const p1 = withTimeout(decryptText(userLabel, 'LOGIN ID', 180),          600, 'decrypt label');
+        const p2 = withTimeout(decryptText(userInput, 'Enter Login ID...', 180, true), 600, 'decrypt input');
+        await withTimeout(wait(150), 250, 'stagger A');
 
         // Step B: Password Field
         if (passGroup) passGroup.classList.remove('hud-field-hidden');
-        const p3 = decryptText(passLabel, 'PASS_CODE', 180);
-        const p4 = decryptText(passInput, '••••••••', 180, true);
-        await wait(150);
+        const p3 = withTimeout(decryptText(passLabel, 'PASS_CODE', 180),         600, 'decrypt passLabel');
+        const p4 = withTimeout(decryptText(passInput, '••••••••', 180, true),    600, 'decrypt passInput');
+        await withTimeout(wait(150), 250, 'stagger B');
 
         // Step C: Submit Button & Registration Link
-        if (submitBtn) submitBtn.classList.remove('hud-field-hidden');
+        if (submitBtn)    submitBtn.classList.remove('hud-field-hidden');
         if (registerLink) registerLink.classList.remove('hud-field-hidden');
-        const p5 = decryptText(submitBtn, 'ESTABLISH CONNECTION', 180);
-        const p6 = registerLink ? decryptText(registerLink, 'REGISTER_TEAM.SH', 180) : Promise.resolve();
+        const p5 = withTimeout(decryptText(submitBtn,    'ESTABLISH CONNECTION', 180), 600, 'decrypt submitBtn');
+        const p6 = registerLink
+            ? withTimeout(decryptText(registerLink, 'REGISTER_TEAM.SH', 180),    600, 'decrypt registerLink')
+            : Promise.resolve();
 
-        // Await all field decryptions to resolve
         await Promise.all([p1, p2, p3, p4, p5, p6]);
-        await wait(100);
+        await withTimeout(wait(100), 300, 'post-decrypt pause');
 
-        // Subtle cyber glitch flourish (~120ms horizontal slice glitch)
+        // Subtle cyber glitch flourish (~120ms)
         loginPanel.classList.add('panel-glitch');
-        await wait(120);
+        await withTimeout(wait(120), 300, 'glitch');
         loginPanel.classList.remove('panel-glitch');
 
         // Form finalized and fully interactive
@@ -593,7 +689,6 @@ function initLockReveal() {
         loginPanel.classList.remove('decrypt-mode', 'hud-drawing');
         loginPanel.style.pointerEvents = 'auto';
 
-        // Automatically focus username for immediate input
         if (userInput) userInput.focus();
     }
 
@@ -673,22 +768,34 @@ function initLockReveal() {
 }
 
 // Reusable Promise-based typewriter helper ensuring strict sequencing
+// FIX Bug A: use a <span> accumulator instead of innerText += to prevent
+// whitespace/em-dash stripping by the browser's innerText normalization.
 function typewritePromise(el, text, speed = 12) {
     return new Promise((resolve) => {
-        if (!el) {
-            resolve();
-            return;
-        }
-        el.innerText = '';
+        if (!el) { resolve(); return; }
+
+        // Clear element safely without touching innerText getter
+        while (el.firstChild) el.removeChild(el.firstChild);
         el.style.visibility = 'visible';
+
+        // Build chars in a plain JS string, flush to textContent at each step
+        // textContent never strips whitespace, em-dashes, or any codepoints.
+        let built = '';
         let idx = 0;
+
+        // Safety net: resolve after (text.length * speed) + 500ms regardless
+        const safetyMs = text.length * speed + 500;
+        const safetyTimer = setTimeout(() => { el.textContent = text; resolve(); }, safetyMs);
 
         function step() {
             if (idx < text.length) {
-                el.innerText += text.charAt(idx);
+                built += text[idx];
+                el.textContent = built;   // textContent preserves every character
                 idx++;
                 setTimeout(step, speed);
             } else {
+                clearTimeout(safetyTimer);
+                el.textContent = text;    // ensure exact final string
                 resolve();
             }
         }
@@ -753,28 +860,28 @@ function decryptText(el, finalText, duration = 180, isPlaceholder = false) {
 function animatePacketTravel(startX, startY, endX, endY, targetWidth, targetHeight) {
     return new Promise((resolve) => {
         const overlay = document.getElementById('packet-overlay');
-        const packet = document.getElementById('data-packet');
-        const canvas = document.getElementById('packet-trail-canvas');
+        const packet  = document.getElementById('data-packet');
+        const canvas  = document.getElementById('packet-trail-canvas');
 
-        if (!overlay || !packet || !canvas) {
-            resolve();
-            return;
-        }
+        if (!overlay || !packet || !canvas) { resolve(); return; }
 
-        const w = window.innerWidth;
-        const h = window.innerHeight;
+        // FIX Bug B: use visualViewport for accurate mobile dimensions (excludes address bar)
+        const w = window.visualViewport ? window.visualViewport.width  : window.innerWidth;
+        const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
 
-        canvas.width = w;
+        canvas.width  = w;
         canvas.height = h;
         const ctx = canvas.getContext('2d');
 
         overlay.style.display = 'block';
 
-        // 4 Safe Waypoints confined within page margins: Lock -> Top-Right -> Bottom-Left -> Center
+        // FIX Bug B: Waypoints clamped with margin so the packet stays on-screen on
+        // any mobile viewport. Using actual w/h (not window.innerWidth/Height).
+        const margin = 60;
         const waypoints = [
             { x: startX, y: startY },
-            { x: Math.min(w * 0.82, w - 80), y: Math.max(h * 0.20, 70) },
-            { x: Math.max(w * 0.20, 80), y: Math.min(h * 0.78, h - 80) },
+            { x: Math.min(w * 0.82, w - margin), y: Math.max(h * 0.20, margin) },
+            { x: Math.max(w * 0.20, margin),      y: Math.min(h * 0.78, h - margin) },
             { x: endX, y: endY }
         ];
 
