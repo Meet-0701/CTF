@@ -318,8 +318,8 @@ def _encode_doc(doc: dict, table_name: str) -> dict:
     """Convert Python types to Supabase-safe types before INSERT/UPDATE."""
     out = {}
     for k, v in doc.items():
-        if k in ("_id", "team_id", "challenge_id"):
-            continue  # Skip MongoDB ObjectId fields — Supabase uses auto int/uuid
+        if k == "_id":
+            continue  # Skip MongoDB _id field — Supabase uses auto-increment `id`
         if isinstance(v, (list, dict)):
             out[k] = json.dumps(v)
         elif isinstance(v, datetime):
@@ -330,7 +330,7 @@ def _encode_doc(doc: dict, table_name: str) -> dict:
 
 
 def _decode_row(row: dict, table_name: str):
-    """Convert JSON strings back to Python lists/dicts after SELECT."""
+    """Convert JSON strings back to Python lists/dicts and ISO timestamps to datetime."""
     if row is None:
         return None
     out = dict(row)
@@ -342,6 +342,14 @@ def _decode_row(row: dict, table_name: str):
         if field in out and isinstance(out[field], str):
             try:
                 out[field] = json.loads(out[field])
+            except Exception:
+                pass
+    # Parse ISO timestamp strings into datetime objects so .strftime() works in templates
+    for dt_field in ("created_at", "timestamp", "last_solve_time"):
+        val = out.get(dt_field)
+        if isinstance(val, str) and val:
+            try:
+                out[dt_field] = datetime.fromisoformat(val.replace("Z", "+00:00"))
             except Exception:
                 pass
     return out

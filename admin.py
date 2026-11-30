@@ -228,29 +228,27 @@ def export_teams():
     si = io.StringIO()
     writer = csv.writer(si)
     header = ['team_name','username','points','solved','experience',
-              'leader_name','leader_email','leader_mobile','leader_sem','leader_div',
-              'member1_name','member1_email','member1_mobile','member1_sem','member1_div',
-              'member2_name','member2_email','member2_mobile','member2_sem','member2_div',
-              'member3_name','member3_email','member3_mobile','member3_sem','member3_div']
+              'leader_name','leader_sem','leader_div',
+              'member1_name','member1_sem','member1_div',
+              'member2_name','member2_sem','member2_div',
+              'member3_name','member3_sem','member3_div']
     writer.writerow(header)
 
     for t in teams:
         solved = t.get('solved_challenges') or []
         row = [t.get('team_name',''), t.get('username',''), t.get('points',0), len(solved), t.get('experience_level','')]
         leader = t.get('leader') or {}
-        row.extend([leader.get('full_name',''), leader.get('email',''), leader.get('mobile',''),
-                    leader.get('semester',''), leader.get('division','')])
+        row.extend([leader.get('full_name',''), leader.get('semester',''), leader.get('division','')])
         members = t.get('members') or []
         for i in range(3):
             if i < len(members):
                 m = members[i]
                 if isinstance(m, dict):
-                    row.extend([m.get('full_name',''), m.get('email',''), m.get('mobile',''),
-                                m.get('semester',''), m.get('division','')])
+                    row.extend([m.get('full_name',''), m.get('semester',''), m.get('division','')])
                 else:
-                    row.extend([m,'','','',''])
+                    row.extend([m,'',''])
             else:
-                row.extend(['','','','',''])
+                row.extend(['','',''])
         writer.writerow(row)
 
     return Response(si.getvalue(), mimetype="text/csv",

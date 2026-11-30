@@ -71,8 +71,6 @@ def register():
         import json
         leader = {
             "full_name": form_data.get('leader_full_name', '').strip(),
-            "email":     form_data.get('leader_email', '').strip(),
-            "mobile":    form_data.get('leader_mobile', '').strip(),
             "semester":  form_data.get('leader_semester', '').strip(),
             "division":  form_data.get('leader_division', '').strip()
         }
@@ -102,14 +100,8 @@ def register():
             flash("Team size must be between 1 and 4.", "danger")
             return render_template('register.html', form_data=form_data)
 
-        if not all([leader['full_name'], leader['email'], leader['mobile'], leader['semester'], leader['division']]):
+        if not all([leader['full_name'], leader['semester'], leader['division']]):
             flash("All team leader details are required.", "danger")
-            return render_template('register.html', form_data=form_data)
-        if len(leader['mobile']) != 10 or not leader['mobile'].isdigit():
-            flash("Leader mobile number must be exactly 10 digits.", "danger")
-            return render_template('register.html', form_data=form_data)
-        if '@' not in leader['email']:
-            flash("Invalid leader email format.", "danger")
             return render_template('register.html', form_data=form_data)
 
         members = []
@@ -117,26 +109,18 @@ def register():
         for i in range(1, required_members + 1):
             member = {
                 "full_name": form_data.get(f'member_{i}_full_name', '').strip(),
-                "email":     form_data.get(f'member_{i}_email', '').strip(),
-                "mobile":    form_data.get(f'member_{i}_mobile', '').strip(),
                 "semester":  form_data.get(f'member_{i}_semester', '').strip(),
                 "division":  form_data.get(f'member_{i}_division', '').strip()
             }
-            if not all([member['full_name'], member['email'], member['mobile'], member['semester'], member['division']]):
+            if not all([member['full_name'], member['semester'], member['division']]):
                 flash(f"All details for Member {i} are required.", "danger")
-                return render_template('register.html', form_data=form_data)
-            if len(member['mobile']) != 10 or not member['mobile'].isdigit():
-                flash(f"Member {i} mobile must be exactly 10 digits.", "danger")
-                return render_template('register.html', form_data=form_data)
-            if '@' not in member['email']:
-                flash(f"Invalid email for Member {i}.", "danger")
                 return render_template('register.html', form_data=form_data)
             members.append(member)
 
         try:
             db = get_db()
             if db.teams.find_one({"username": username}):
-                flash("Username is already taken by another team.", "danger")
+                flash("This username is already taken, please choose another.", "danger")
                 return render_template('register.html', form_data=form_data)
             if db.teams.find_one({"team_name": team_name}):
                 flash("Team name is already taken.", "danger")
@@ -161,6 +145,15 @@ def register():
             return redirect(url_for('auth.login'))
 
         except Exception as e:
+            err_msg = str(e).lower()
+            if "23505" in err_msg or "duplicate" in err_msg or "unique" in err_msg:
+                if "username" in err_msg:
+                    flash("This username is already taken, please choose another.", "danger")
+                elif "team_name" in err_msg:
+                    flash("Team name is already taken.", "danger")
+                else:
+                    flash("Username or team name is already taken.", "danger")
+                return render_template('register.html', form_data=form_data)
             flash("An error occurred during registration. Please try again.", "danger")
             print(f"[ERROR] Registration failed: {e}")
 

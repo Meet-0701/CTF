@@ -1389,6 +1389,38 @@ body.lock-revealed .hud-border-svg {
   html, body {
     overflow-x: hidden;
     max-width: 100vw;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  /* Fix 1: Mobile login blank screen — dynamic viewport height, safe z-index stacking, no GPU-flicker overlay */
+  .crt-container,
+  .auth-viewport-wrapper {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .auth-viewport-wrapper {
+    z-index: 50;
+    position: relative;
+  }
+
+  .lock-screen-wrapper,
+  #login-panel {
+    z-index: 60;
+    position: relative;
+  }
+
+  .crt-scanline,
+  .crt-vignette {
+    z-index: 5;
+    animation: none !important;
+  }
+
+  .packet-overlay {
+    height: 100vh;
+    height: 100dvh;
+    z-index: 100;
   }
 
   .panel {

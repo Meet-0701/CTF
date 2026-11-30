@@ -1,20 +1,11 @@
 // Cyber Bureau Investigator CTF Client-Side Scripts
 
 document.addEventListener('DOMContentLoaded', () => {
-    // 1. Matrix falling rain animation
-    initMatrixRain();
-
-    // 2. Headings typing effect
-    initTypewriter();
-
-    // 3. Scoreboard countdown clock
-    initCountdown();
-
-    // 4. Student Challenges Interaction
-    setupChallengeModals();
-
-    // 5. Pre-login lock reveal interaction
-    initLockReveal();
+    try { initMatrixRain(); } catch (e) { console.error('[Matrix]', e); }
+    try { initTypewriter(); } catch (e) { console.error('[Typewriter]', e); }
+    try { initCountdown(); } catch (e) { console.error('[Countdown]', e); }
+    try { setupChallengeModals(); } catch (e) { console.error('[Modals]', e); }
+    try { initLockReveal(); } catch (e) { console.error('[LockReveal]', e); }
 });
 
 // Canvas falling glyph animation
