@@ -3,6 +3,98 @@
 {% block title %}Manage Teams — CBI Admin{% endblock %}
 
 {% block content %}
+<style>
+/* ── Expandable member row ─────────────────────────────────── */
+.members-row { display: none; }
+.members-row.open { display: table-row; }
+
+.members-panel {
+    padding: 14px 20px 18px 20px;
+    background: rgba(10,16,28,0.75);
+    border-top: 1px dashed rgba(125,138,158,0.25);
+    border-bottom: 1px dashed rgba(125,138,158,0.25);
+}
+
+.member-cards-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+.member-card {
+    flex: 1 1 180px;
+    min-width: 160px;
+    max-width: 260px;
+    background: rgba(0,255,178,0.04);
+    border: 1px solid rgba(0,255,178,0.18);
+    border-radius: 4px;
+    padding: 10px 14px;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.82rem;
+    line-height: 1.65;
+}
+
+.member-card .member-label {
+    font-size: 0.72rem;
+    color: var(--accent);
+    letter-spacing: 0.08em;
+    margin-bottom: 6px;
+    border-bottom: 1px dashed rgba(0,255,178,0.2);
+    padding-bottom: 4px;
+}
+
+.member-card .field-row {
+    display: flex;
+    gap: 6px;
+}
+
+.member-card .field-key {
+    color: var(--text-muted);
+    min-width: 36px;
+}
+
+.member-card .field-val {
+    color: var(--text);
+    word-break: break-word;
+}
+
+.toggle-members-btn {
+    background: transparent;
+    border: 1px solid rgba(125,138,158,0.3);
+    border-radius: 3px;
+    color: var(--accent-secondary);
+    cursor: pointer;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    letter-spacing: 0.05em;
+    padding: 3px 8px;
+    transition: border-color 0.2s, color 0.2s;
+    white-space: nowrap;
+}
+.toggle-members-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+.toggle-members-btn.open-state {
+    border-color: var(--accent);
+    color: var(--accent);
+}
+
+.legacy-member-note {
+    color: var(--accent-warning);
+    font-size: 0.75rem;
+    margin-top: 4px;
+}
+
+/* ── Mobile adjustments ────────────────────────────────────── */
+@media (max-width: 1023px) {
+    .member-cards-grid { flex-direction: column; gap: 10px; }
+    .member-card { max-width: 100%; }
+    .members-panel { padding: 12px; }
+}
+</style>
+
 <div class="panel">
     <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 15px;">
         <h2 class="glow-title">[ TEAM_REGISTRATIONS ]</h2>
@@ -26,6 +118,7 @@
         <table class="terminal-table">
             <thead>
                 <tr>
+                    <th></th>{# expand toggle col #}
                     <th>TEAM NAME</th>
                     <th>LOGIN ID</th>
                     <th style="text-align: center;">TEAM SIZE</th>
@@ -38,7 +131,19 @@
             </thead>
             <tbody class="monospace">
                 {% for t in teams %}
-                <tr>
+                {# ── Summary row ──────────────────────────────── #}
+                <tr id="summary-row-{{ t._id }}">
+                    <td style="padding: 0 8px; vertical-align: middle;">
+                        {% set mem_count = (t.members|length if t.members else 0) + (1 if (t.leader and t.leader.full_name) else 0) %}
+                        {% if mem_count > 0 or t.members %}
+                        <button class="toggle-members-btn monospace"
+                                id="toggle-btn-{{ t._id }}"
+                                onclick="toggleMembers('{{ t._id }}')"
+                                title="Show/hide member details">
+                            ▶ MEMBERS
+                        </button>
+                        {% endif %}
+                    </td>
                     <td style="font-weight: 700;">{{ t.team_name }}</td>
                     <td style="color: var(--accent);">{{ t.login_id or t.username }}</td>
                     <td style="text-align: center; color: var(--accent-secondary);">{{ t.team_size or (t.members|length if t.members else 1) }}</td>
@@ -54,7 +159,7 @@
                     </td>
                     <td style="text-align: right;">
                         <div style="display: flex; gap: 15px; justify-content: flex-end;">
-                            <!-- View Details -->
+                            <!-- View Details Modal -->
                             <button type="button" class="monospace" onclick="viewDetails('{{ t._id }}')" style="background:transparent; border:none; color:var(--text); cursor:pointer; font-size: inherit;">[ DETAILS ]</button>
 
                             <!-- Ban toggle -->
@@ -110,13 +215,81 @@
                         </div>
                     </td>
                 </tr>
+
+                {# ── Expandable member details row ─────────────── #}
+                <tr class="members-row" id="members-row-{{ t._id }}">
+                    <td colspan="9" style="padding: 0;">
+                        <div class="members-panel">
+                            <div style="font-size: 0.75rem; color: var(--text-muted); letter-spacing: 0.08em; margin-bottom: 8px;">
+                                ▌ TEAM MEMBERS — {{ t.team_name }}
+                            </div>
+
+                            <div class="member-cards-grid">
+
+                                {# Legacy leader block (old schema) #}
+                                {% if t.leader and t.leader.full_name %}
+                                <div class="member-card">
+                                    <div class="member-label">[ LEADER · LEGACY ]</div>
+                                    <div class="field-row">
+                                        <span class="field-key">NAME</span>
+                                        <span class="field-val">{{ t.leader.full_name }}</span>
+                                    </div>
+                                    <div class="field-row">
+                                        <span class="field-key">SEM</span>
+                                        <span class="field-val">{{ t.leader.semester or '—' }}</span>
+                                    </div>
+                                    <div class="field-row">
+                                        <span class="field-key">DIV</span>
+                                        <span class="field-val">{{ t.leader.division or '—' }}</span>
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                {# Members array #}
+                                {% if t.members %}
+                                    {% for member in t.members %}
+                                    <div class="member-card">
+                                        <div class="member-label">[ MEMBER {{ loop.index }} ]</div>
+                                        {% if member is mapping %}
+                                        <div class="field-row">
+                                            <span class="field-key">NAME</span>
+                                            <span class="field-val">{{ member.full_name or '—' }}</span>
+                                        </div>
+                                        <div class="field-row">
+                                            <span class="field-key">SEM</span>
+                                            <span class="field-val">{{ member.semester or '—' }}</span>
+                                        </div>
+                                        <div class="field-row">
+                                            <span class="field-key">DIV</span>
+                                            <span class="field-val">{{ member.division or '—' }}</span>
+                                        </div>
+                                        {% else %}
+                                        <div class="field-row">
+                                            <span class="field-key">NAME</span>
+                                            <span class="field-val">{{ member }}</span>
+                                        </div>
+                                        <div class="legacy-member-note">(legacy format)</div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                {% else %}
+                                <div class="member-card" style="border-color: rgba(125,138,158,0.2); background: rgba(125,138,158,0.04);">
+                                    <div class="field-row" style="color: var(--text-muted); font-size: 0.8rem;">No member records found.</div>
+                                </div>
+                                {% endif %}
+
+                            </div>{# /member-cards-grid #}
+                        </div>{# /members-panel #}
+                    </td>
+                </tr>
+
                 {% endfor %}
             </tbody>
         </table>
     </div>
     {% else %}
     <div class="monospace text-muted" style="text-align: center; padding: 40px 0;">
-        &gt; NO REGISTERED TEAMS COMPLYING WITH SEARCH PARAMETERS FOUND.
+        > NO REGISTERED TEAMS COMPLYING WITH SEARCH PARAMETERS FOUND.
     </div>
     {% endif %}
 </div>
@@ -135,36 +308,50 @@
 </div>
 
 <script>
-// AJAX Team Ban Toggle
-function toggleBan(id) {
-    fetch(`/admin/teams/${id}/toggle_ban`, {
-        method: 'POST'
-    })
-    .then(res => res.json())
-    .then(data => {
-        if (data.status === 'success') {
-            const cell = document.getElementById(`ban-cell-${id}`);
-            const btn = document.getElementById(`ban-btn-${id}`);
-            if (data.is_banned) {
-                cell.innerHTML = `<span class="badge badge-malware">BANNED</span>`;
-                btn.innerText = `[ UNBAN ]`;
-            } else {
-                cell.innerHTML = `<span class="badge badge-forensics">ACTIVE</span>`;
-                btn.innerText = `[ BAN_TEAM ]`;
-            }
-        } else {
-            alert("Failed to toggle ban status: " + data.message);
-        }
-    })
-    .catch(err => alert("Error communicating with server."));
+// ── Expand / Collapse member rows ─────────────────────────────
+function toggleMembers(id) {
+    var row = document.getElementById('members-row-' + id);
+    var btn = document.getElementById('toggle-btn-' + id);
+    var isOpen = row.classList.contains('open');
+    if (isOpen) {
+        row.classList.remove('open');
+        btn.classList.remove('open-state');
+        btn.textContent = '▶ MEMBERS';
+    } else {
+        row.classList.add('open');
+        btn.classList.add('open-state');
+        btn.textContent = '▼ MEMBERS';
+    }
 }
 
-// Modal Logic
+// ── AJAX Team Ban Toggle ──────────────────────────────────────
+function toggleBan(id) {
+    fetch('/admin/teams/' + id + '/toggle_ban', { method: 'POST' })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        if (data.status === 'success') {
+            var cell = document.getElementById('ban-cell-' + id);
+            var btn  = document.getElementById('ban-btn-' + id);
+            if (data.is_banned) {
+                cell.innerHTML = '<span class="badge badge-malware">BANNED</span>';
+                btn.innerText  = '[ UNBAN ]';
+            } else {
+                cell.innerHTML = '<span class="badge badge-forensics">ACTIVE</span>';
+                btn.innerText  = '[ BAN_TEAM ]';
+            }
+        } else {
+            alert('Failed to toggle ban status: ' + data.message);
+        }
+    })
+    .catch(function() { alert('Error communicating with server.'); });
+}
+
+// ── Modal Logic ───────────────────────────────────────────────
 function viewDetails(teamId) {
-    const detailsContent = document.getElementById(`team-details-${teamId}`).innerHTML;
+    var detailsContent = document.getElementById('team-details-' + teamId).innerHTML;
     document.getElementById('modal-content').innerHTML = detailsContent;
     document.getElementById('details-modal').style.display = 'block';
-    document.body.style.overflow = 'hidden'; // prevent background scrolling
+    document.body.style.overflow = 'hidden';
 }
 
 function closeDetails() {
@@ -174,9 +361,7 @@ function closeDetails() {
 
 // Close modal on outside click
 document.getElementById('details-modal').addEventListener('click', function(e) {
-    if (e.target === this) {
-        closeDetails();
-    }
+    if (e.target === this) { closeDetails(); }
 });
 </script>
 {% endblock %}
