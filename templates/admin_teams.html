@@ -27,8 +27,8 @@
             <thead>
                 <tr>
                     <th>TEAM NAME</th>
-                    <th>LOG ID (USER)</th>
-                    <th style="text-align: center;">MEMBERS</th>
+                    <th>LOGIN ID</th>
+                    <th style="text-align: center;">TEAM SIZE</th>
                     <th>CREATED AT</th>
                     <th style="text-align: center;">SOLVED</th>
                     <th style="text-align: center;">TOTAL XP</th>
@@ -40,8 +40,8 @@
                 {% for t in teams %}
                 <tr>
                     <td style="font-weight: 700;">{{ t.team_name }}</td>
-                    <td style="color: var(--text-muted);">{{ t.username }}</td>
-                    <td style="text-align: center; color: var(--accent-secondary);">{{ 1 + (t.members|length if t.members else 0) }}</td>
+                    <td style="color: var(--accent);">{{ t.login_id or t.username }}</td>
+                    <td style="text-align: center; color: var(--accent-secondary);">{{ t.team_size or (t.members|length if t.members else 1) }}</td>
                     <td style="font-size: 0.8rem; color: var(--text-muted);">{% if t.created_at %}{{ t.created_at.strftime('%Y-%m-%d %H:%M') if t.created_at is not string else t.created_at[:16].replace('T', ' ') }}{% else %}N/A{% endif %}</td>
                     <td style="text-align: center; color: var(--accent-secondary);">{{ t.solved_challenges|length if t.solved_challenges else 0 }}</td>
                     <td style="text-align: center; color: var(--accent-warning); font-weight: 700;">{{ t.points }} PTS</td>
@@ -73,16 +73,17 @@
                             <div style="margin-bottom: 25px; background: rgba(14,20,32,0.6); padding: 15px; border-radius: 4px; border: 1px dashed var(--border-color);">
                                 <div style="display: grid; grid-template-columns: 100px 1fr; gap: 8px;">
                                     <strong style="color: var(--text-muted);">TEAM:</strong> <span style="color: var(--accent);">{{ t.team_name }}</span>
-                                    <strong style="color: var(--text-muted);">Login ID:</strong> <span>{{ t.username }}</span>
+                                    <strong style="color: var(--text-muted);">Login ID:</strong> <span style="color: var(--accent-secondary);">{{ t.login_id or t.username }}</span>
+                                    <strong style="color: var(--text-muted);">Team Size:</strong> <span>{{ t.team_size or (t.members|length if t.members else 1) }}</span>
                                     <strong style="color: var(--text-muted);">Experience:</strong> <span>{{ t.experience_level }}</span>
                                     <strong style="color: var(--text-muted);">Points:</strong> <span style="color: var(--accent-warning);">{{ t.points }}</span>
                                     <strong style="color: var(--text-muted);">Solved:</strong> <span style="color: var(--accent-secondary);">{{ t.solved_challenges|length if t.solved_challenges else 0 }} / 15</span>
                                 </div>
                             </div>
                             
-                            {% if t.leader %}
+                            {% if t.leader and t.leader.full_name %}
                             <div style="margin-bottom: 20px; border-left: 2px solid var(--accent); padding-left: 15px;">
-                                <span class="badge badge-web monospace" style="margin-bottom: 10px;">[ TEAM LEADER ]</span><br>
+                                <span class="badge badge-web monospace" style="margin-bottom: 10px;">[ TEAM LEADER (LEGACY) ]</span><br>
                                 <div style="display: grid; grid-template-columns: 100px 1fr; gap: 5px; margin-top: 10px;">
                                     <strong style="color: var(--text-muted);">Name:</strong> <span>{{ t.leader.full_name }}</span>
                                     <strong style="color: var(--text-muted);">Semester:</strong> <span>{{ t.leader.semester }}</span>

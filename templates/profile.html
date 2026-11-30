@@ -70,14 +70,22 @@
                 Member details cannot be changed after registration. Contact the organizer if corrections are needed.
             </div>
 
-            <!-- Leader -->
-            {% if team.leader %}
+            <!-- Login ID & Team Size Summary -->
+            <div style="background: rgba(0, 255, 178, 0.05); border: 1px solid var(--border-color); padding: 12px 15px; border-radius: 4px; margin-bottom: 15px;">
+                <div class="monospace" style="font-size: 0.85rem; color: var(--text);">
+                    <span style="color: var(--text-muted);">LOGIN ID:</span> <strong style="color: var(--accent);">{{ team.login_id or team.username }}</strong><br>
+                    <span style="color: var(--text-muted);">TEAM SIZE:</span> <strong>{{ team.team_size or (team.members|length if team.members else 1) }}</strong>
+                </div>
+            </div>
+
+            <!-- Legacy Leader (if present on older account) -->
+            {% if team.leader and team.leader.full_name %}
             <div style="background: rgba(0, 255, 178, 0.05); border: 1px solid var(--accent); padding: 15px; border-radius: 4px; margin-bottom: 15px;">
                 <div style="margin-bottom: 10px;">
                     <span class="badge badge-web monospace" style="font-size: 0.7rem; font-weight: bold;">[ TEAM_LEADER ]</span>
                 </div>
                 <div class="monospace" style="font-size: 0.9rem; color: var(--text);">
-                    <strong style="color: var(--accent);">{{ team.leader.full_name }}</strong> (you)<br>
+                    <strong style="color: var(--accent);">{{ team.leader.full_name }}</strong><br>
                     <span style="color: var(--text-muted); font-size: 0.8rem;">
                         Sem/Div: {{ team.leader.semester }} / {{ team.leader.division }}
                     </span>
@@ -102,9 +110,9 @@
                 {% endfor %}
             {% endif %}
             
-            {% if not team.leader %}
+            {% if (not team.leader or not team.leader.full_name) and (not team.members or team.members|length == 0) %}
             <div class="monospace text-muted" style="background: rgba(14,20,32,0.3); border: 1px dashed rgba(125,138,158,0.2); padding: 20px; text-align:center;">
-                NO REGISTERED OPERATORS FOUND (LEGACY ACCOUNT).
+                NO REGISTERED OPERATORS FOUND.
             </div>
             {% endif %}
         </div>

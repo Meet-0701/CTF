@@ -227,8 +227,7 @@ def export_teams():
 
     si = io.StringIO()
     writer = csv.writer(si)
-    header = ['team_name','username','points','solved','experience',
-              'leader_name','leader_sem','leader_div',
+    header = ['team_name','login_id','team_size','points','solved','experience',
               'member1_name','member1_sem','member1_div',
               'member2_name','member2_sem','member2_div',
               'member3_name','member3_sem','member3_div']
@@ -236,10 +235,9 @@ def export_teams():
 
     for t in teams:
         solved = t.get('solved_challenges') or []
-        row = [t.get('team_name',''), t.get('username',''), t.get('points',0), len(solved), t.get('experience_level','')]
-        leader = t.get('leader') or {}
-        row.extend([leader.get('full_name',''), leader.get('semester',''), leader.get('division','')])
         members = t.get('members') or []
+        team_size = t.get('team_size') or len(members) or 1
+        row = [t.get('team_name',''), t.get('login_id') or t.get('username',''), team_size, t.get('points',0), len(solved), t.get('experience_level','')]
         for i in range(3):
             if i < len(members):
                 m = members[i]

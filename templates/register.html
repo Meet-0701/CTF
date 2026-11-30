@@ -13,15 +13,37 @@
             margin-bottom: 20px;
             padding-bottom: 5px;
         }
+        .login-id-box {
+            background: rgba(0, 255, 178, 0.06);
+            border: 1px dashed var(--accent);
+            border-radius: 4px;
+            padding: 14px 16px;
+            margin-bottom: 20px;
+        }
+        .login-id-value {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 2px;
+            text-shadow: 0 0 8px var(--accent-glow);
+            word-break: break-all;
+        }
+        .login-id-placeholder {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: italic;
+        }
         .member-block {
             transition: opacity 0.3s ease, transform 0.3s ease;
             display: none;
             opacity: 0;
             transform: translateY(-10px);
-            margin-bottom: 30px;
+            margin-bottom: 24px;
             padding: 20px;
-            border: 1px solid rgba(0, 255, 178, 0.2);
-            background: rgba(7, 11, 18, 0.4);
+            border: 1px solid rgba(0, 255, 178, 0.25);
+            background: rgba(7, 11, 18, 0.45);
             border-radius: 4px;
         }
         .member-block.visible {
@@ -29,12 +51,24 @@
             opacity: 1;
             transform: translateY(0);
         }
-        .team-leader-block {
-            margin-bottom: 30px;
-            padding: 20px;
-            border: 1px solid var(--accent);
-            background: rgba(0, 255, 178, 0.05);
+        .success-id-card {
+            background: rgba(0, 255, 178, 0.08);
+            border: 2px solid var(--accent);
             border-radius: 4px;
+            padding: 24px 18px;
+            text-align: center;
+            margin: 25px 0;
+            box-shadow: 0 0 25px rgba(0, 255, 178, 0.12);
+        }
+        .success-id-text {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: clamp(1.3rem, 5vw, 2rem);
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 3px;
+            text-shadow: 0 0 12px var(--accent-glow);
+            word-break: break-all;
+            margin: 10px 0 16px;
         }
     </style>
 </head>
@@ -47,8 +81,56 @@
     <div class="crt-scanline crt-flicker"></div>
     <div class="crt-vignette"></div>
 
-    <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 40px 20px; z-index: 10; position: relative;">
+    <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 40px 20px; z-index: 50; position: relative;">
         <div class="panel fade-slide-up" style="max-width: 650px; width: 100%; box-shadow: 0 0 30px rgba(0, 255, 178, 0.05); padding: 40px;">
+
+            {% if registration_success %}
+            <!-- POST-REGISTRATION SUCCESS SCREEN -->
+            <div style="text-align: center;">
+                <h2 class="glow-title" style="font-size: 1.5rem; margin-bottom: 10px;">REGISTRATION_COMPLETE</h2>
+                <p class="monospace" style="color: var(--accent); font-size: 0.9rem;">
+                    &gt; Team &ldquo;{{ registered_team_name }}&rdquo; has been registered!
+                </p>
+
+                <div class="success-id-card">
+                    <div class="monospace" style="font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px;">
+                        YOUR ASSIGNED LOGIN ID
+                    </div>
+                    <div class="success-id-text" id="final-login-id">{{ assigned_login_id }}</div>
+                    <button type="button" class="btn-terminal btn-secondary monospace" id="copy-login-id-btn" style="padding: 8px 18px; font-size: 0.85rem;">
+                        [ COPY LOGIN ID ]
+                    </button>
+                </div>
+
+                <div class="alert alert-warning monospace" style="text-align: left; font-size: 0.85rem; line-height: 1.6; margin-bottom: 25px;">
+                    &gt; <strong>IMPORTANT:</strong> Use this Login ID with your password to log in. Write it down or take a screenshot.
+                </div>
+
+                <a href="{{ url_for('auth.login') }}" class="btn-terminal monospace" style="display: block; width: 100%; text-align: center; text-decoration: none; padding: 14px; font-size: 1rem;">
+                    [ PROCEED TO LOGIN &rarr; ]
+                </a>
+            </div>
+
+            <script>
+                document.addEventListener('DOMContentLoaded', function() {
+                    const copyBtn = document.getElementById('copy-login-id-btn');
+                    const idEl = document.getElementById('final-login-id');
+                    if (copyBtn && idEl) {
+                        copyBtn.addEventListener('click', function() {
+                            const text = idEl.textContent.trim();
+                            if (navigator.clipboard && navigator.clipboard.writeText) {
+                                navigator.clipboard.writeText(text).then(function() {
+                                    copyBtn.textContent = '[ COPIED! ]';
+                                    setTimeout(function() { copyBtn.textContent = '[ COPY LOGIN ID ]'; }, 2000);
+                                });
+                            }
+                        });
+                    }
+                });
+            </script>
+
+            {% else %}
+            <!-- REGISTRATION FORM -->
             <div style="text-align: center; margin-bottom: 30px;">
                 <h2 class="glow-title typewriter-text" data-text="REGISTRATION.EXE" style="font-size: 1.5rem; margin-bottom: 8px; visibility: hidden;">REGISTRATION.EXE</h2>
                 <p class="monospace" id="live-counter" style="color: var(--accent-warning); font-size: 0.85rem; letter-spacing: 0.5px; font-weight: bold;">Registering: [New Team] — 1 member(s)</p>
@@ -68,7 +150,7 @@
             {% endwith %}
 
             <form action="{{ url_for('auth.register') }}" method="POST" id="registerForm">
-                
+
                 <!-- SECTION 1: Team Information -->
                 <div class="section-header">
                     <span class="monospace" style="color: var(--text-muted); font-size: 0.85rem;">── [ TEAM_INFORMATION ] ──────────────────</span>
@@ -76,12 +158,21 @@
 
                 <div class="form-group">
                     <label for="team_name" class="form-label">TEAM_NAME (PUBLIC DESIGNATION)</label>
-                    <input type="text" id="team_name" name="team_name" class="terminal-input" placeholder="CyberGhosts" value="{{ form_data.team_name if form_data else '' }}" required>
+                    <input type="text" id="team_name" name="team_name" class="terminal-input" placeholder="Cyber Ninjas" value="{{ form_data.team_name if form_data else '' }}" required>
                 </div>
 
-                <div class="form-group">
-                    <label for="username" class="form-label">LOG_ID (UNIQUE USERNAME)</label>
-                    <input type="text" id="username" name="username" class="terminal-input" placeholder="ghost_admin" autocomplete="off" value="{{ form_data.username if form_data else '' }}" required>
+                <!-- Auto-Generated Read-Only Login ID Display -->
+                <div class="login-id-box" id="login-id-display-box">
+                    <div class="monospace" style="font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px;">
+                        YOUR LOGIN ID (AUTO-GENERATED):
+                    </div>
+                    <div id="login-id-preview" class="login-id-placeholder">
+                        {% if form_data and form_data.login_id %}{{ form_data.login_id }}{% else %}Enter Team Name above to generate...{% endif %}
+                    </div>
+                    <input type="hidden" id="login_id" name="login_id" value="{{ form_data.login_id if form_data else '' }}">
+                    <div class="monospace" style="font-size: 0.75rem; color: var(--accent-warning); margin-top: 8px;">
+                        &gt; Save this — you'll need it to log in.
+                    </div>
                 </div>
 
                 <div class="grid-cols-2" style="gap:15px; margin-bottom:0;">
@@ -100,9 +191,8 @@
                         <label for="team_size" class="form-label">TEAM_SIZE</label>
                         <select id="team_size" name="team_size" class="terminal-select monospace">
                             <option value="1" {% if form_data and form_data.team_size == '1' %}selected{% endif %}>1 (Solo)</option>
-                            <option value="2" {% if form_data and form_data.team_size == '2' %}selected{% endif %}>2 Operators</option>
-                            <option value="3" {% if form_data and form_data.team_size == '3' %}selected{% endif %}>3 Operators</option>
-                            <option value="4" {% if form_data and form_data.team_size == '4' %}selected{% endif %}>4 Operators</option>
+                            <option value="2" {% if form_data and form_data.team_size == '2' %}selected{% endif %}>2 Members</option>
+                            <option value="3" {% if form_data and form_data.team_size == '3' %}selected{% endif %}>3 Members</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -115,46 +205,34 @@
                     </div>
                 </div>
 
-                <!-- SECTION 2: Team Leader Details -->
-                <div class="team-leader-block">
-                    <div style="margin-bottom: 15px;">
-                        <span class="badge badge-web monospace" style="font-size: 0.8rem; font-weight: bold;">[ TEAM_LEADER ]</span>
-                    </div>
-                    <div class="form-group">
-                        <label for="leader_full_name" class="form-label">FULL NAME</label>
-                        <input type="text" id="leader_full_name" name="leader_full_name" class="terminal-input" placeholder="John Doe" value="{{ form_data.leader_full_name if form_data else '' }}" required>
-                    </div>
-                    <div class="grid-cols-2" style="gap:15px; margin-bottom:0;">
-                        <div class="form-group">
-                            <label for="leader_semester" class="form-label">SEMESTER</label>
-                            <input type="text" id="leader_semester" name="leader_semester" class="terminal-input" placeholder="e.g. 5th" value="{{ form_data.leader_semester if form_data else '' }}" required>
-                        </div>
-                        <div class="form-group">
-                            <label for="leader_division" class="form-label">DIVISION</label>
-                            <input type="text" id="leader_division" name="leader_division" class="terminal-input" placeholder="e.g. CO-A" value="{{ form_data.leader_division if form_data else '' }}" required>
-                        </div>
-                    </div>
+                <!-- SECTION 2: Dynamic Team Member Details (1 to 3 blocks) -->
+                <div class="section-header">
+                    <span class="monospace" style="color: var(--text-muted); font-size: 0.85rem;">── [ TEAM_MEMBER_DETAILS ] ───────────────</span>
                 </div>
 
-                <!-- SECTION 3: Dynamic Team Members -->
                 <div id="members-container">
                     {% for i in range(1, 4) %}
                     <div class="member-block" id="member-block-{{ i }}">
                         <div style="margin-bottom: 15px;">
-                            <span class="badge badge-default monospace" style="font-size: 0.8rem; font-weight: bold;">[ MEMBER_{{ i }} ]</span>
+                            <span class="badge {% if i == 1 %}badge-web{% else %}badge-default{% endif %} monospace" style="font-size: 0.8rem; font-weight: bold;">[ MEMBER_{{ i }} ]</span>
                         </div>
                         <div class="form-group">
                             <label for="member_{{ i }}_full_name" class="form-label">FULL NAME</label>
-                            <input type="text" id="member_{{ i }}_full_name" name="member_{{ i }}_full_name" class="terminal-input member-input" placeholder="Jane Doe" value="{{ form_data['member_'~i~'_full_name'] if form_data else '' }}">
+                            <input type="text" id="member_{{ i }}_full_name" name="member_{{ i }}_full_name" class="terminal-input member-input" placeholder="Full Name" value="{{ form_data['member_'~i~'_full_name'] if form_data else '' }}">
                         </div>
                         <div class="grid-cols-2" style="gap:15px; margin-bottom:0;">
                             <div class="form-group">
                                 <label for="member_{{ i }}_semester" class="form-label">SEMESTER</label>
-                                <input type="text" id="member_{{ i }}_semester" name="member_{{ i }}_semester" class="terminal-input member-input" placeholder="e.g. 5th" value="{{ form_data['member_'~i~'_semester'] if form_data else '' }}">
+                                <select id="member_{{ i }}_semester" name="member_{{ i }}_semester" class="terminal-select monospace member-input">
+                                    <option value="">Select Semester</option>
+                                    {% for sem in range(1, 9) %}
+                                    <option value="{{ sem }}" {% if form_data and form_data['member_'~i~'_semester'] == sem|string %}selected{% endif %}>Semester {{ sem }}</option>
+                                    {% endfor %}
+                                </select>
                             </div>
                             <div class="form-group">
                                 <label for="member_{{ i }}_division" class="form-label">DIVISION</label>
-                                <input type="text" id="member_{{ i }}_division" name="member_{{ i }}_division" class="terminal-input member-input" placeholder="e.g. B" value="{{ form_data['member_'~i~'_division'] if form_data else '' }}">
+                                <input type="text" id="member_{{ i }}_division" name="member_{{ i }}_division" class="terminal-input member-input" placeholder="e.g. A, B, C" value="{{ form_data['member_'~i~'_division'] if form_data else '' }}">
                             </div>
                         </div>
                     </div>
@@ -169,47 +247,128 @@
                     </div>
                 </div>
             </form>
+            {% endif %}
         </div>
     </div>
 
     <!-- Main scripts -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% if not registration_success %}
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const teamSizeSelect = document.getElementById('team_size');
-            const teamNameInput = document.getElementById('team_name');
-            const liveCounter = document.getElementById('live-counter');
+            const teamSizeSelect  = document.getElementById('team_size');
+            const teamNameInput   = document.getElementById('team_name');
+            const liveCounter     = document.getElementById('live-counter');
+            const loginIdPreview  = document.getElementById('login-id-preview');
+            const loginIdHidden   = document.getElementById('login_id');
 
-            function updateMemberBlocks() {
-                const size = parseInt(teamSizeSelect.value) || 1;
-                const requiredMembers = size - 1; // max 3
-                
-                // Update counter
+            let previousSize = parseInt(teamSizeSelect.value) || 1;
+            let debounceTimer = null;
+
+            function hasFilledData(blockIndex) {
+                const block = document.getElementById(`member-block-${blockIndex}`);
+                if (!block) return false;
+                const inputs = block.querySelectorAll('.member-input');
+                for (const inp of inputs) {
+                    if (inp.value && inp.value.trim() !== '') return true;
+                }
+                return false;
+            }
+
+            function renderMemberBlocks(size) {
                 const tname = teamNameInput.value.trim() || '[New Team]';
                 liveCounter.textContent = `Registering: ${tname} — ${size} member(s)`;
 
-                // Toggle visibility and required attributes
                 for (let i = 1; i <= 3; i++) {
                     const block = document.getElementById(`member-block-${i}`);
                     const inputs = block.querySelectorAll('.member-input');
-                    
-                    if (i <= requiredMembers) {
+
+                    if (i <= size) {
                         block.classList.add('visible');
-                        inputs.forEach(input => input.setAttribute('required', 'required'));
+                        inputs.forEach(inp => inp.setAttribute('required', 'required'));
                     } else {
                         block.classList.remove('visible');
-                        inputs.forEach(input => input.removeAttribute('required'));
+                        inputs.forEach(inp => {
+                            inp.removeAttribute('required');
+                            inp.value = '';
+                        });
                     }
                 }
             }
 
-            teamSizeSelect.addEventListener('change', updateMemberBlocks);
-            teamNameInput.addEventListener('input', updateMemberBlocks);
+            teamSizeSelect.addEventListener('change', function() {
+                const newSize = parseInt(teamSizeSelect.value) || 1;
+                if (newSize < previousSize) {
+                    let willDiscard = false;
+                    for (let i = newSize + 1; i <= previousSize; i++) {
+                        if (hasFilledData(i)) {
+                            willDiscard = true;
+                            break;
+                        }
+                    }
+                    if (willDiscard && !confirm(`Reducing team size to ${newSize} will clear the extra member details you entered. Continue?`)) {
+                        teamSizeSelect.value = String(previousSize);
+                        return;
+                    }
+                }
+                previousSize = newSize;
+                renderMemberBlocks(newSize);
+            });
 
-            // Initial call to set state based on default or pre-filled value
-            updateMemberBlocks();
+            function requestLoginIdPreview() {
+                const name = teamNameInput.value.trim();
+                if (!name) {
+                    loginIdPreview.textContent = 'Enter Team Name above to generate...';
+                    loginIdPreview.className = 'login-id-placeholder';
+                    loginIdHidden.value = '';
+                    return;
+                }
+                loginIdPreview.textContent = 'Generating unique Login ID...';
+                loginIdPreview.className = 'login-id-placeholder';
+
+                fetch('/api/generate-login-id', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ team_name: name })
+                })
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.login_id) {
+                        loginIdPreview.textContent = data.login_id;
+                        loginIdPreview.className = 'login-id-value';
+                        loginIdHidden.value = data.login_id;
+                    }
+                })
+                .catch(() => {
+                    loginIdPreview.textContent = 'Will be auto-assigned on submit';
+                    loginIdPreview.className = 'login-id-placeholder';
+                });
+            }
+
+            teamNameInput.addEventListener('input', function() {
+                const size = parseInt(teamSizeSelect.value) || 1;
+                const tname = teamNameInput.value.trim() || '[New Team]';
+                liveCounter.textContent = `Registering: ${tname} — ${size} member(s)`;
+
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(requestLoginIdPreview, 500);
+            });
+
+            teamNameInput.addEventListener('blur', function() {
+                clearTimeout(debounceTimer);
+                requestLoginIdPreview();
+            });
+
+            // Initialize member blocks on load
+            renderMemberBlocks(previousSize);
+            if (teamNameInput.value.trim() && !loginIdHidden.value) {
+                requestLoginIdPreview();
+            } else if (loginIdHidden.value) {
+                loginIdPreview.className = 'login-id-value';
+            }
         });
     </script>
+    {% endif %}
     <script src="{{ url_for('static', filename='js/virtual-keyboard.js') }}"></script>
 </body>
 </html>

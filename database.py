@@ -175,15 +175,19 @@ class _Table:
         self._c = client
         self._name = name
 
+    def _map_col(self, key: str) -> str:
+        if self._name == "teams" and key == "login_id":
+            return "username"
+        return key
+
     # -- READ --
     def find_one(self, query: dict):
         q = self._c.table(self._name).select("*")
         for k, v in query.items():
             if isinstance(v, dict):
-                # e.g. {"is_correct": {"$ne": True}} → not supported simply; skip for now
                 pass
             else:
-                q = q.eq(k, v)
+                q = q.eq(self._map_col(k), v)
         res = q.limit(1).execute()
         row = res.data[0] if res.data else None
         return _decode_row(row, self._name)
@@ -320,6 +324,11 @@ def _encode_doc(doc: dict, table_name: str) -> dict:
     for k, v in doc.items():
         if k == "_id":
             continue  # Skip MongoDB _id field — Supabase uses auto-increment `id`
+        if table_name == "teams":
+            if k == "login_id":
+                k = "username"  # Maps login_id to UNIQUE username column in Supabase
+            elif k == "team_size":
+                continue  # Derived from len(members) so no extra Supabase column needed
         if isinstance(v, (list, dict)):
             out[k] = json.dumps(v)
         elif isinstance(v, datetime):
@@ -344,6 +353,15 @@ def _decode_row(row: dict, table_name: str):
                 out[field] = json.loads(out[field])
             except Exception:
                 pass
+    # Teams convenience fields: login_id & team_size
+    if table_name == "teams":
+        out["login_id"] = out.get("login_id") or out.get("username", "")
+        members_list = out.get("members") or []
+        leader_obj = out.get("leader") or {}
+        if leader_obj and isinstance(leader_obj, dict) and leader_obj.get("full_name"):
+            out["team_size"] = 1 + len(members_list)
+        else:
+            out["team_size"] = len(members_list) if members_list else 1
     # Parse ISO timestamp strings into datetime objects so .strftime() works in templates
     for dt_field in ("created_at", "timestamp", "last_solve_time"):
         val = out.get(dt_field)

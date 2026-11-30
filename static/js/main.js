@@ -395,7 +395,7 @@ function initLockReveal() {
         document.body.classList.remove('locked-state-active');
         document.body.classList.add('lock-revealed');
 
-        const usernameInput = document.getElementById('username');
+        const usernameInput = document.getElementById('login_id') || document.getElementById('username');
         if (usernameInput) usernameInput.focus();
     }
 
@@ -534,8 +534,8 @@ function initLockReveal() {
         loginPanel.style.pointerEvents = 'none';
 
         const userGroup = document.getElementById('group-username') || loginPanel.querySelector('.form-group:nth-of-type(1)');
-        const userLabel = document.getElementById('label-username') || loginPanel.querySelector('label[for="username"]');
-        const userInput = document.getElementById('username');
+        const userLabel = document.getElementById('label-username') || loginPanel.querySelector('label[for="login_id"], label[for="username"]');
+        const userInput = document.getElementById('login_id') || document.getElementById('username');
 
         const passGroup = document.getElementById('group-password') || loginPanel.querySelector('.form-group:nth-of-type(2)');
         const passLabel = document.getElementById('label-password') || loginPanel.querySelector('label[for="password"]');
@@ -560,10 +560,10 @@ function initLockReveal() {
         await wait(300);
 
         // Staggered field decryptions
-        // Step A: Username Field
+        // Step A: Login ID Field
         if (userGroup) userGroup.classList.remove('hud-field-hidden');
-        const p1 = decryptText(userLabel, 'LOG_ID (USERNAME)', 180);
-        const p2 = decryptText(userInput, 'Enter username...', 180, true);
+        const p1 = decryptText(userLabel, 'LOGIN ID', 180);
+        const p2 = decryptText(userInput, 'Enter Login ID...', 180, true);
         await wait(150);
 
         // Step B: Password Field
