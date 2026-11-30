@@ -39,6 +39,9 @@
                 <li class="{% if request.path == url_for('admin.settings') %}active{% endif %}">
                     <a href="{{ url_for('admin.settings') }}">&gt; SETTINGS</a>
                 </li>
+                <li class="{% if request.path == url_for('admin.settings') and '#credentials' in request.url %}active{% endif %}">
+                    <a href="{{ url_for('admin.settings') }}#credentials" style="color: var(--accent-warning);">&gt; CREDENTIALS</a>
+                </li>
                 <li style="margin-top: 30px;">
                     <a href="{{ url_for('auth.logout') }}" style="color: var(--accent-danger);">&gt; LOGOUT_SYS</a>
                 </li>

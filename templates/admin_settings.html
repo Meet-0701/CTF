@@ -3,7 +3,9 @@
 {% block title %}Event Settings — CBI Admin{% endblock %}
 
 {% block content %}
-<div class="panel">
+
+{# ── EVENT SETTINGS panel (unchanged) ───────────────────────────────────── #}
+<div class="panel" style="margin-bottom: 30px;">
     <div class="panel-header">
         <h2 class="glow-title">[ EVENT_SETTINGS_KERNEL ]</h2>
         <div class="monospace text-muted" style="font-size: 0.85rem;">UPDATE SCHEDULER PARAMETERS</div>
@@ -55,4 +57,143 @@
         <button type="submit" class="btn-terminal monospace">COMMIT KERNEL SETTINGS</button>
     </form>
 </div>
+
+{# ── CHANGE CREDENTIALS panel ────────────────────────────────────────────── #}
+<div class="panel" id="credentials">
+    <div class="panel-header">
+        <h2 class="glow-title" style="color: var(--accent-warning);">[ ADMIN_CREDENTIALS_VAULT ]</h2>
+        <div class="monospace text-muted" style="font-size: 0.85rem;">CHANGE ADMIN USERNAME / PASSWORD &mdash; RE-LOGIN REQUIRED AFTER UPDATE</div>
+    </div>
+
+    <div style="max-width: 560px;">
+        {# Security note box #}
+        <div class="monospace" style="
+            background: rgba(255, 182, 39, 0.06);
+            border: 1px dashed rgba(255, 182, 39, 0.35);
+            border-radius: 4px;
+            padding: 12px 16px;
+            font-size: 0.8rem;
+            color: var(--accent-warning);
+            margin-bottom: 28px;
+            line-height: 1.6;
+        ">
+            &gt; SECURITY: Current password is required to authenticate any change.<br>
+            &gt; After a successful update you will be logged out automatically.<br>
+            &gt; Leave new username or new password blank to keep them unchanged.
+        </div>
+
+        <form action="{{ url_for('admin.change_credentials') }}" method="POST" autocomplete="off">
+
+            {# Current password — always required #}
+            <div class="form-group">
+                <label class="form-label" for="current_password" style="color: var(--accent-warning);">
+                    CURRENT PASSWORD <span style="color: var(--accent-danger);">*</span>
+                </label>
+                <input type="password"
+                       id="current_password"
+                       name="current_password"
+                       class="terminal-input"
+                       placeholder="Enter current password to authenticate..."
+                       autocomplete="current-password"
+                       required
+                       style="border-bottom-color: rgba(255,182,39,0.4);">
+            </div>
+
+            <div style="border-top: 1px dashed rgba(125,138,158,0.2); margin: 24px 0; padding-top: 24px;">
+                <div class="monospace" style="font-size: 0.75rem; color: var(--text-muted); margin-bottom: 18px; letter-spacing: 0.08em;">
+                    ▌ NEW VALUES (leave blank to keep current)
+                </div>
+
+                {# New username — optional #}
+                <div class="form-group">
+                    <label class="form-label" for="new_username">NEW USERNAME <span style="font-size:0.75rem; color: var(--text-muted);">(optional)</span></label>
+                    <input type="text"
+                           id="new_username"
+                           name="new_username"
+                           class="terminal-input"
+                           placeholder="Leave blank to keep current username..."
+                           autocomplete="off"
+                           spellcheck="false">
+                </div>
+
+                {# New password — optional #}
+                <div class="form-group">
+                    <label class="form-label" for="new_password">NEW PASSWORD <span style="font-size:0.75rem; color: var(--text-muted);">(optional, min 8 chars)</span></label>
+                    <input type="password"
+                           id="new_password"
+                           name="new_password"
+                           class="terminal-input"
+                           placeholder="Leave blank to keep current password..."
+                           autocomplete="new-password"
+                           minlength="8">
+                </div>
+
+                {# Confirm new password #}
+                <div class="form-group" id="confirm-group" style="display: none;">
+                    <label class="form-label" for="confirm_password">CONFIRM NEW PASSWORD <span style="color: var(--accent-danger);">*</span></label>
+                    <input type="password"
+                           id="confirm_password"
+                           name="confirm_password"
+                           class="terminal-input"
+                           placeholder="Re-enter new password..."
+                           autocomplete="new-password">
+                    <div id="pw-match-hint" class="monospace" style="font-size: 0.75rem; margin-top: 6px; min-height: 1em;"></div>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 8px;">
+                <button type="submit"
+                        class="btn-terminal monospace"
+                        id="cred-submit-btn"
+                        style="border-color: var(--accent-warning); color: var(--accent-warning);">
+                    COMMIT CREDENTIAL UPDATE
+                </button>
+                <span class="monospace" style="font-size: 0.75rem; color: var(--text-muted);">
+                    &rarr; You will be logged out after a successful change.
+                </span>
+            </div>
+
+        </form>
+    </div>
+</div>
+
+<script>
+(function () {
+    var newPwEl    = document.getElementById('new_password');
+    var confirmEl  = document.getElementById('confirm_password');
+    var confirmGrp = document.getElementById('confirm-group');
+    var matchHint  = document.getElementById('pw-match-hint');
+
+    function checkMatch() {
+        var val = newPwEl.value;
+        if (val.length > 0) {
+            confirmGrp.style.display = 'block';
+            if (confirmEl.value.length === 0) {
+                matchHint.textContent = '';
+                matchHint.style.color = '';
+            } else if (confirmEl.value === val) {
+                matchHint.textContent = '✓ Passwords match';
+                matchHint.style.color = 'var(--accent)';
+            } else {
+                matchHint.textContent = '✗ Passwords do not match';
+                matchHint.style.color = 'var(--accent-danger)';
+            }
+        } else {
+            confirmGrp.style.display = 'none';
+            confirmEl.value = '';
+            matchHint.textContent = '';
+        }
+    }
+
+    newPwEl.addEventListener('input', checkMatch);
+    confirmEl.addEventListener('input', checkMatch);
+
+    // Auto-scroll to credentials section if URL has #credentials
+    if (window.location.hash === '#credentials') {
+        var el = document.getElementById('credentials');
+        if (el) { setTimeout(function() { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150); }
+    }
+})();
+</script>
+
 {% endblock %}

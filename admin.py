@@ -4,6 +4,7 @@ import csv
 import io
 from datetime import datetime, timedelta
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify, session, Response
+from werkzeug.security import generate_password_hash, check_password_hash
 from database import get_db
 from auth import admin_required
 
@@ -356,3 +357,72 @@ def settings():
         return redirect(url_for('admin.settings'))
 
     return render_template('admin_settings.html', settings=settings_doc)
+
+
+# ---------------------------------------------------------------------------
+# Admin Credentials Change
+# ---------------------------------------------------------------------------
+
+@admin_bp.route('/admin/settings/credentials', methods=['POST'])
+@admin_required
+def change_credentials():
+    db = get_db()
+
+    current_password = request.form.get('current_password', '').strip()
+    new_username     = request.form.get('new_username', '').strip()
+    new_password     = request.form.get('new_password', '').strip()
+    confirm_password = request.form.get('confirm_password', '').strip()
+
+    # Fetch the current admin record
+    admin_username = session.get('admin_username', '')
+    admin = db.admins.find_one({'username': admin_username})
+    if not admin:
+        flash("Admin account not found. Please log in again.", "danger")
+        return redirect(url_for('auth.admin_login'))
+
+    # 1. Verify current password first — reject everything if wrong
+    if not current_password or not check_password_hash(admin.get('password_hash', ''), current_password):
+        flash("Current password is incorrect. No changes were made.", "danger")
+        return redirect(url_for('admin.settings') + '#credentials')
+
+    # 2. Check that at least one change was requested
+    if not new_username and not new_password:
+        flash("No changes submitted — provide a new username and/or new password.", "warning")
+        return redirect(url_for('admin.settings') + '#credentials')
+
+    updates = {}
+
+    # 3. Username change validation
+    if new_username:
+        if new_username == admin_username:
+            flash("New username is the same as the current one — no change made to username.", "warning")
+            return redirect(url_for('admin.settings') + '#credentials')
+        # Check uniqueness against other admin accounts
+        existing = db.admins.find_one({'username': new_username})
+        if existing and str(existing.get('id')) != str(admin.get('id')):
+            flash("Username already in use by another admin account.", "danger")
+            return redirect(url_for('admin.settings') + '#credentials')
+        updates['username'] = new_username
+
+    # 4. Password change validation
+    if new_password:
+        if len(new_password) < 8:
+            flash("New password must be at least 8 characters long.", "danger")
+            return redirect(url_for('admin.settings') + '#credentials')
+        if new_password != confirm_password:
+            flash("New password and confirmation do not match.", "danger")
+            return redirect(url_for('admin.settings') + '#credentials')
+        updates['password_hash'] = generate_password_hash(new_password)
+
+    # 5. Apply updates to Supabase
+    try:
+        admin_id = admin.get('id') or admin.get('_id')
+        get_db()._c.table('admins').update(updates).eq('id', admin_id).execute()
+    except Exception as e:
+        flash(f"Database error while saving credentials: {e}", "danger")
+        return redirect(url_for('admin.settings') + '#credentials')
+
+    # 6. Session handling — force re-login for security after any credential change
+    session.clear()
+    flash("Credentials updated successfully. Please log in with your new credentials.", "success")
+    return redirect(url_for('auth.admin_login'))
