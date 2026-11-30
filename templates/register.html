@@ -6,6 +6,7 @@
     <title>CBI — Terminal Registration</title>
     <!-- Stylesheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/virtual-keyboard.css') }}">
     <style>
         .section-header {
             border-bottom: 1px dashed rgba(125,138,158,0.3);
@@ -229,5 +230,6 @@
             updateMemberBlocks();
         });
     </script>
+    <script src="{{ url_for('static', filename='js/virtual-keyboard.js') }}"></script>
 </body>
 </html>

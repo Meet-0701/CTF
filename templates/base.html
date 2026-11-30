@@ -6,6 +6,7 @@
     <title>{% block title %}Cyber Bureau Investigator{% endblock %} — CTF Portal</title>
     <!-- Stylesheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/virtual-keyboard.css') }}">
 </head>
 <body>
     <!-- Matrix Rain Canvas Background -->
@@ -20,7 +21,8 @@
             <a href="{{ url_for('dashboard') }}" class="logo-text glow-title">root@cbi:~$</a>
             
             {% if session.get('team_id') %}
-            <nav class="nav-links">
+            <button type="button" class="mobile-nav-toggle" id="mobile-nav-toggle" aria-label="Toggle navigation menu" aria-expanded="false">[≡ MENU]</button>
+            <nav class="nav-links" id="main-nav-links">
                 <a href="{{ url_for('dashboard') }}" class="{% if request.path == url_for('dashboard') %}active{% endif %}">Dashboard</a>
                 <a href="{{ url_for('challenges.list_challenges') }}" class="{% if request.path == url_for('challenges.list_challenges') %}active{% endif %}">Challenges</a>
                 <a href="{{ url_for('scoreboard') }}" class="{% if request.path == url_for('scoreboard') %}active{% endif %}">Scoreboard</a>
@@ -74,5 +76,19 @@
 
     <!-- Vanilla Javascript bundle -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/virtual-keyboard.js') }}"></script>
+    <script>
+        (function() {
+            const toggleBtn = document.getElementById('mobile-nav-toggle');
+            const navLinks = document.getElementById('main-nav-links');
+            if (toggleBtn && navLinks) {
+                toggleBtn.addEventListener('click', function() {
+                    const isOpen = navLinks.classList.toggle('open');
+                    toggleBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+                    toggleBtn.textContent = isOpen ? '[X CLOSE]' : '[≡ MENU]';
+                });
+            }
+        })();
+    </script>
 </body>
 </html>

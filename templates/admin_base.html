@@ -6,6 +6,7 @@
     <title>{% block title %}CBI Admin Panel{% endblock %}</title>
     <!-- Stylesheet -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/virtual-keyboard.css') }}">
 </head>
 <body class="admin-theme">
     <!-- Matrix Canvas Background -->
@@ -69,5 +70,6 @@
 
     <!-- Script asset -->
     <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/virtual-keyboard.js') }}"></script>
 </body>
 </html>
