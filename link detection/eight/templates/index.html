@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>ShieldScan Pro v4.0</title>
+    <style>
+        :root { --bg: #0d1117; --card: #161b22; --blue: #58a6ff; --red: #f85149; --green: #3fb950; }
+        body { font-family: sans-serif; background: var(--bg); color: #c9d1d9; padding: 40px; display: flex; justify-content: center; }
+        .container { width: 100%; max-width: 800px; background: var(--card); padding: 30px; border-radius: 12px; border: 1px solid #30363d; }
+        input { width: 70%; padding: 12px; background: #0d1117; border: 1px solid #30363d; border-radius: 6px; color: white; }
+        button { padding: 12px 25px; background: #238636; color: white; border: none; border-radius: 6px; font-weight: bold; cursor: pointer; }
+        .main-layout { display: flex; gap: 20px; margin-top: 25px; display: none; }
+        .stats-side { flex: 1; }
+        .preview-side { flex: 1; text-align: center; }
+        .screenshot-img { width: 100%; border-radius: 8px; border: 2px solid #30363d; background: #000; min-height: 200px; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .item { background: #0d1117; padding: 10px; border-radius: 6px; border: 1px solid #30363d; margin-bottom: 10px; }
+        .item b { color: var(--blue); font-size: 11px; display: block; }
+        .risk-badge { padding: 10px; border-radius: 6px; font-weight: bold; text-align: center; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1 style="text-align: center;">🛡️ ShieldScan Pro <span style="font-size: 14px; color: var(--green);">v4.0 Visual</span></h1>
+    <div style="text-align: center;">
+        <input type="text" id="urlInput" placeholder="Enter URL to scan safely...">
+        <button onclick="scan()">Analyze</button>
+    </div>
+
+    <div id="result" class="main-layout">
+        <div class="stats-side">
+            <div id="riskBadge" class="risk-badge">Calculating...</div>
+            <div class="grid">
+                <div class="item"><b>FILE TYPE</b><span id="typeVal"></span></div>
+                <div class="item"><b>SIZE</b><span id="sizeVal"></span></div>
+                <div class="item"><b>SSL</b><span id="sslVal"></span></div>
+                <div class="item"><b>DOMAIN AGE</b><span id="ageVal"></span></div>
+            </div>
+        </div>
+        <div class="preview-side">
+            <b style="color: var(--blue);">VISUAL PREVIEW (SAFE)</b>
+            <img id="screenShot" class="screenshot-img" src="" alt="Site Preview">
+            <p style="font-size: 11px; color: #8b949e; margin-top: 5px;">Headless browser snapshot - No code was executed on your device.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+async function scan() {
+    const url = document.getElementById('urlInput').value;
+    const resBox = document.getElementById('result');
+    if(!url) return;
+
+    resBox.style.display = "flex";
+    document.getElementById('riskBadge').innerText = "Generating Preview & Scanning...";
+
+    try {
+        const response = await fetch('/scan', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({url: url})
+        });
+        const d = await response.json();
+
+        const badge = document.getElementById('riskBadge');
+        if(d.risk_score >= 80) {
+            badge.style.background = "rgba(248, 81, 73, 0.2)";
+            badge.style.color = "var(--red)";
+            badge.innerText = "🛑 DANGEROUS LINK";
+        } else {
+            badge.style.background = "rgba(63, 185, 80, 0.2)";
+            badge.style.color = "var(--green)";
+            badge.innerText = "✅ LOOKS SAFE";
+        }
+
+        document.getElementById('typeVal').innerText = d.file_type;
+        document.getElementById('sizeVal').innerText = d.file_size + " MB";
+        document.getElementById('sslVal').innerText = d.ssl_ok ? "Secure" : "No SSL";
+        document.getElementById('ageVal').innerText = d.age + " Days";
+        document.getElementById('screenShot').src = d.screenshot || "";
+
+    } catch (e) { alert("Error connecting to backend!"); }
+}
+</script>
+</body>
+</html>

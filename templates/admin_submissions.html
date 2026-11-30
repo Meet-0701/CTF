@@ -1,0 +1,93 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Submission Logs — CBI Admin{% endblock %}
+
+{% block content %}
+<!-- Suspicious Activity Alert -->
+{% if suspicious_ids %}
+<div class="alert alert-danger monospace" style="margin-bottom: 25px;">
+    &gt; [ WARNING: FLAG_SHARING_COLLISIONS_DETECTED ]<br>
+    Identical incorrect flags have been submitted by different teams within a 10-minute window. Suspicious lines have been flagged with a crimson indicator in the logs below.
+</div>
+{% endif %}
+
+<!-- Filters Panel -->
+<div class="panel" style="padding: 20px 30px; margin-bottom: 25px;">
+    <form action="{{ url_for('admin.submissions') }}" method="GET" style="display: flex; gap: 15px; align-items: flex-end; flex-wrap: wrap; margin: 0;">
+        <div class="form-group" style="margin: 0; min-width: 180px;">
+            <label class="form-label" style="font-size:0.75rem; margin-bottom: 4px;">FILTER TEAM</label>
+            <input type="text" name="team" class="terminal-input" value="{{ team_filter }}" placeholder="e.g. CyberGhosts" style="padding: 8px 12px; font-size: 0.85rem;">
+        </div>
+
+        <div class="form-group" style="margin: 0; min-width: 180px;">
+            <label class="form-label" style="font-size:0.75rem; margin-bottom: 4px;">FILTER CHALLENGE</label>
+            <input type="text" name="challenge" class="terminal-input" value="{{ challenge_filter }}" placeholder="e.g. Caesar's Shift" style="padding: 8px 12px; font-size: 0.85rem;">
+        </div>
+
+        <div class="form-group" style="margin: 0; min-width: 180px;">
+            <label class="form-label" style="font-size:0.75rem; margin-bottom: 4px;">VERDICT STATUS</label>
+            <select name="status" class="terminal-select monospace" style="padding: 8px 12px; font-size: 0.85rem;">
+                <option value="" {% if not status_filter %}selected{% endif %}>ALL LOGS</option>
+                <option value="correct" {% if status_filter == 'correct' %}selected{% endif %}>CORRECT ONLY</option>
+                <option value="incorrect" {% if status_filter == 'incorrect' %}selected{% endif %}>INCORRECT ONLY</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <button type="submit" class="btn-terminal monospace" style="padding: 8px 16px; font-size: 0.85rem;">APPLY_GREP</button>
+            {% if team_filter or challenge_filter or status_filter %}
+            <a href="{{ url_for('admin.submissions') }}" class="btn-terminal btn-secondary monospace" style="padding: 8px 16px; font-size: 0.85rem; text-decoration: none;">RESET</a>
+            {% endif %}
+        </div>
+    </form>
+</div>
+
+<!-- Logs list panel -->
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="glow-title">[ SUBMISSION_TRANSMISSIONS ]</h2>
+        <span class="monospace text-muted" style="font-size: 0.8rem;">TOTAL FETCHED: {{ submissions|length }} LOGS</span>
+    </div>
+
+    {% if submissions %}
+    <div class="table-container">
+        <table class="terminal-table">
+            <thead>
+                <tr>
+                    <th>TIMESTAMP</th>
+                    <th>TEAM</th>
+                    <th>CHALLENGE</th>
+                    <th>SUBMITTED VALUE</th>
+                    <th>VERDICT</th>
+                </tr>
+            </thead>
+            <tbody class="monospace" style="font-size: 0.85rem;">
+                {% for sub in submissions %}
+                <tr class="{% if sub._id|string in suspicious_ids %}suspicious-row{% endif %}">
+                    <td style="color: var(--text-muted); font-size: 0.75rem;">{{ sub.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td style="font-weight: 600;">{{ sub.team_name }}</td>
+                    <td>{{ sub.challenge_name }}</td>
+                    <td style="word-break: break-all; max-width: 250px;">{{ sub.submitted_flag }}</td>
+                    <td>
+                        {% if sub.is_correct %}
+                        <span class="badge badge-forensics">CORRECT</span>
+                        {% else %}
+                        <span class="badge badge-malware">FAILED</span>
+                        {% endif %}
+                        
+                        {% if sub._id|string in suspicious_ids %}
+                        <span class="badge badge-steganography" style="margin-left: 5px; animation: pulse-yellow 1s infinite;" title="Duplicate incorrect submission within 10-minute window">⚠️ COLLISION</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="monospace text-muted" style="text-align: center; padding: 40px 0;">
+        &gt; NO SUBMISSION TRANSMISSIONS FOUND.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,124 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Edit Challenge — CBI Admin{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="glow-title">EDIT_OBJECTIVE: {{ challenge.name }}</h2>
+        <a href="{{ url_for('admin.challenges') }}" class="monospace text-muted" style="text-decoration: none;">&lt; RETURN_REGISTRY</a>
+    </div>
+
+    <form action="{{ url_for('admin.edit_challenge', id=challenge._id) }}" method="POST">
+        <div class="grid-cols-2" style="margin-bottom: 0; gap: 20px;">
+            <div class="form-group">
+                <label class="form-label" for="name">CHALLENGE NAME</label>
+                <input type="text" id="name" name="name" class="terminal-input" value="{{ challenge.name }}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="category">CATEGORY</label>
+                <select id="category" name="category" class="terminal-select monospace">
+                    <option value="Web" {% if challenge.category == 'Web' %}selected{% endif %}>Web (Web Exploitation)</option>
+                    <option value="Crypto" {% if challenge.category == 'Crypto' %}selected{% endif %}>Crypto (Cryptography)</option>
+                    <option value="Forensics" {% if challenge.category == 'Forensics' %}selected{% endif %}>Forensics (Digital Forensics)</option>
+                    <option value="Steganography" {% if challenge.category == 'Steganography' %}selected{% endif %}>Steganography</option>
+                    <option value="Malware" {% if challenge.category == 'Malware' %}selected{% endif %}>Malware (Malware Analysis)</option>
+                    <option value="Reverse Engineering" {% if challenge.category == 'Reverse Engineering' %}selected{% endif %}>Reverse Engineering</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid-cols-2" style="margin-bottom: 0; gap: 20px;">
+            <div class="form-group">
+                <label class="form-label" for="points">POINTS VALUE</label>
+                <input type="number" id="points" name="points" class="terminal-input" value="{{ challenge.points }}" min="1" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="difficulty">DIFFICULTY RANKING (1-3)</label>
+                <select id="difficulty" name="difficulty" class="terminal-select monospace">
+                    <option value="1" {% if challenge.difficulty == 1 %}selected{% endif %}>1 (Beginner)</option>
+                    <option value="2" {% if challenge.difficulty == 2 %}selected{% endif %}>2 (Intermediate)</option>
+                    <option value="3" {% if challenge.difficulty == 3 %}selected{% endif %}>3 (Expert)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="description">DESCRIPTION / INSTRUCTIONS</label>
+            <textarea id="description" name="description" class="terminal-textarea" required style="min-height: 120px;">{{ challenge.description }}</textarea>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="flag">FLAG STRING (<span style="color: var(--accent-warning);">LEAVE BLANK TO KEEP CURRENT FLAG</span>)</label>
+            <input type="text" id="flag" name="flag" class="terminal-input" placeholder="Enter new flag only if overriding..." autocomplete="off">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="resource_link">RESOURCE / DOWNLOAD LINK (OPTIONAL)</label>
+            <input type="url" id="resource_link" name="resource_link" class="terminal-input" value="{{ challenge.resource_link or '' }}" placeholder="https://example.com/files/binary.zip" autocomplete="off">
+        </div>
+
+        <!-- Hints Table Creator -->
+        <div class="form-group" style="margin-top: 30px; margin-bottom: 30px;">
+            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>INVESTIGATION HINTS</span>
+                <button type="button" class="pill monospace" onclick="addHintRow()" style="padding: 2px 8px; font-size: 0.75rem;">+ ADD_HINT</button>
+            </label>
+            
+            <div class="table-container" style="margin-bottom: 0; border: 1px solid rgba(125,138,158,0.1); background: rgba(7,11,18,0.2);">
+                <table class="terminal-table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>HINT TEXT</th>
+                            <th style="width: 180px;">POINT DEDUCTION</th>
+                            <th style="width: 50px; text-align: center;">DEL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hints-tbody">
+                        {% for hint in challenge.hints %}
+                        <tr>
+                            <td>
+                                <input type="text" name="hint_text[]" class="terminal-input" value="{{ hint.text }}" required style="padding: 6px 10px; font-size: 0.85rem;">
+                            </td>
+                            <td>
+                                <input type="number" name="hint_deduction[]" class="terminal-input" value="{{ hint.point_deduction }}" min="0" required style="padding: 6px 10px; font-size: 0.85rem;">
+                            </td>
+                            <td style="text-align: center; vertical-align: middle;">
+                                <button type="button" class="monospace" onclick="this.closest('tr').remove()" style="background:transparent; border:none; color:var(--accent-secondary); cursor:pointer; font-weight:700;">[X]</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 30px; display: flex; align-items: center; gap: 10px;">
+            <input type="checkbox" id="is_active" name="is_active" {% if challenge.is_active %}checked{% endif %} style="accent-color: var(--accent); width: 18px; height: 18px; cursor: pointer;">
+            <label for="is_active" class="monospace" style="cursor: pointer; user-select: none; font-size: 0.85rem; color: var(--text-primary);">RELEASE TO COMPETITION (IS_ACTIVE)</label>
+        </div>
+
+        <button type="submit" class="btn-terminal monospace">COMMIT OVERRIDES</button>
+    </form>
+</div>
+
+<script>
+// Add Hint input elements dynamically
+function addHintRow() {
+    const tbody = document.getElementById('hints-tbody');
+    const row = document.createElement('tr');
+    row.innerHTML = `
+        <td>
+            <input type="text" name="hint_text[]" class="terminal-input" placeholder="Provide hint instructions..." required style="padding: 6px 10px; font-size: 0.85rem;">
+        </td>
+        <td>
+            <input type="number" name="hint_deduction[]" class="terminal-input" value="20" min="0" required style="padding: 6px 10px; font-size: 0.85rem;">
+        </td>
+        <td style="text-align: center; vertical-align: middle;">
+            <button type="button" class="monospace" onclick="this.closest('tr').remove()" style="background:transparent; border:none; color:var(--accent-secondary); cursor:pointer; font-weight:700;">[X]</button>
+        </td>
+    `;
+    tbody.appendChild(row);
+}
+</script>
+{% endblock %}

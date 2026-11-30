@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}CBI Admin Panel{% endblock %}</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="admin-theme">
+    <!-- Matrix Canvas Background -->
+    <canvas id="matrix-canvas"></canvas>
+    
+    <!-- Faint overlay grid -->
+    <div class="grid-overlay"></div>
+
+    <div class="admin-container">
+        <!-- Sidebar Navigation -->
+        <aside class="admin-sidebar">
+            <div style="display: flex; flex-direction: column; gap: 8px; border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 10px;">
+                <span class="logo-text glow-title" style="font-size: 1.15rem;">CBI_ADMIN</span>
+                <span class="admin-badge">SYSTEM_ROOT</span>
+            </div>
+            
+            <ul class="admin-menu">
+                <li class="{% if request.path == url_for('admin.dashboard') %}active{% endif %}">
+                    <a href="{{ url_for('admin.dashboard') }}">&gt; DASHBOARD</a>
+                </li>
+                <li class="{% if request.path == url_for('admin.challenges') %}active{% endif %}">
+                    <a href="{{ url_for('admin.challenges') }}">&gt; CHALLENGES</a>
+                </li>
+                <li class="{% if request.path == url_for('admin.teams') %}active{% endif %}">
+                    <a href="{{ url_for('admin.teams') }}">&gt; TEAMS</a>
+                </li>
+                <li class="{% if request.path == url_for('admin.submissions') %}active{% endif %}">
+                    <a href="{{ url_for('admin.submissions') }}">&gt; SUBMISSIONS</a>
+                </li>
+                <li class="{% if request.path == url_for('admin.settings') %}active{% endif %}">
+                    <a href="{{ url_for('admin.settings') }}">&gt; SETTINGS</a>
+                </li>
+                <li style="margin-top: 30px;">
+                    <a href="{{ url_for('auth.logout') }}" style="color: var(--accent-danger);">&gt; LOGOUT_SYS</a>
+                </li>
+            </ul>
+            
+            <div class="monospace" style="margin-top: auto; font-size: 0.7rem; color: var(--text-muted); text-align: center;">
+                SECURE TERMINAL v1.0.0
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="admin-content fade-slide-up">
+            <!-- Flash Alert Box -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="flash-container">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} monospace" role="alert">
+                                &gt; {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <!-- Script asset -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBI — Terminal Authentication</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <noscript>
+        <style>
+            .lock-screen-wrapper { display: none !important; }
+            #login-panel { opacity: 1 !important; visibility: visible !important; pointer-events: auto !important; }
+        </style>
+    </noscript>
+</head>
+<body class="crt-container">
+    <script>
+        document.body.classList.add('locked-state-active');
+    </script>
+    <!-- Matrix falling background -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- Overlay filters -->
+    <div class="grid-overlay"></div>
+    <div class="crt-scanline crt-flicker"></div>
+    <div class="crt-vignette"></div>
+
+    <!-- Data Packet Travel Animation Overlay -->
+    <div id="packet-overlay" class="packet-overlay" aria-hidden="true">
+        <canvas id="packet-trail-canvas"></canvas>
+        <div id="data-packet" class="data-packet"></div>
+    </div>
+
+    <div class="auth-viewport-wrapper">
+        <!-- Pre-Login Hold-to-Unlock View -->
+        <div id="lock-screen" class="lock-screen-wrapper" role="button" tabindex="0" aria-label="Press and hold to authenticate">
+            <div class="lock-icon-container">
+                <svg class="lock-ring-svg" viewBox="0 0 100 100" width="124" height="124" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <!-- Dim Background Track -->
+                    <circle class="progress-ring-track" cx="50" cy="50" r="44" stroke="rgba(0, 255, 178, 0.08)" stroke-width="3" fill="none"/>
+                    
+                    <!-- Circular Progress Ring (#2dd4ff) -->
+                    <circle id="progress-ring" class="progress-ring-circle" cx="50" cy="50" r="44" stroke="var(--accent-secondary)" stroke-width="3.5" stroke-linecap="round" fill="none" stroke-dasharray="276.46" stroke-dashoffset="276.46" transform="rotate(-90 50 50)"/>
+                    
+                    <!-- Padlock Group (Pulsing / Straining) -->
+                    <g class="padlock-group">
+                        <!-- Shackle -->
+                        <path class="lock-shackle" d="M41 48V39C41 34.029 45.029 30 50 30C54.971 30 59 34.029 59 39V48" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
+                        <!-- Padlock Body -->
+                        <rect class="lock-body" x="33" y="46" width="34" height="26" rx="5" fill="var(--surface-bg)" stroke="var(--accent)" stroke-width="3"/>
+                        <!-- Keyhole -->
+                        <circle cx="50" cy="56" r="3" fill="var(--accent)"/>
+                        <path d="M48.5 58L51.5 58L52.5 64L47.5 64Z" fill="var(--accent)"/>
+                    </g>
+                </svg>
+            </div>
+            <div class="lock-status-line monospace glow-title typewriter-text" id="lock-status-text" data-text="root@cbi:~$ system.status: LOCKED" style="visibility: hidden;">
+                root@cbi:~$ system.status: LOCKED
+            </div>
+            <p class="lock-instruction monospace" id="lock-instruction">
+                Press and hold to authenticate
+            </p>
+        </div>
+
+        <!-- Existing Login Form Panel -->
+        <div id="login-panel" class="panel" style="max-width: 450px; width: 100%; box-shadow: 0 0 30px rgba(0, 255, 178, 0.05); padding: 40px; position: relative;">
+            <!-- HUD Scanner Border Overlay -->
+            <svg class="hud-border-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+                <rect class="hud-border-rect" x="0.5" y="0.5" width="99" height="99" rx="4" pathLength="1000"/>
+                <path class="hud-corner" d="M0.5 10V0.5H10" stroke="var(--accent-secondary)" stroke-width="2.5" fill="none"/>
+                <path class="hud-corner" d="M90 0.5H99.5V10" stroke="var(--accent-secondary)" stroke-width="2.5" fill="none"/>
+                <path class="hud-corner" d="M99.5 90V99.5H90" stroke="var(--accent-secondary)" stroke-width="2.5" fill="none"/>
+                <path class="hud-corner" d="M10 99.5H0.5V90" stroke="var(--accent-secondary)" stroke-width="2.5" fill="none"/>
+            </svg>
+
+            <div style="text-align: center; margin-bottom: 35px;">
+                <h2 class="glow-title typewriter-text" data-text="ACCESS_POINT.EXE" style="font-size: 1.5rem; margin-bottom: 8px; visibility: hidden;">ACCESS_POINT.EXE</h2>
+                <p class="monospace" style="color: var(--text-muted); font-size: 0.8rem; letter-spacing: 0.5px;">CYBER BUREAU INVESTIGATOR CTF</p>
+            </div>
+
+            <!-- Flashed Alerts -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div style="margin-bottom: 25px;">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} monospace" style="padding: 10px 14px; font-size: 0.8rem; margin-bottom: 8px;">
+                                &gt; {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('auth.login') }}" method="POST">
+                <div class="form-group" id="group-username">
+                    <label for="username" class="form-label" id="label-username" aria-live="off">LOG_ID (USERNAME)</label>
+                    <input type="text" id="username" name="username" class="terminal-input" placeholder="Enter username..." autocomplete="off" required>
+                </div>
+
+                <div class="form-group" id="group-password" style="margin-bottom: 30px;">
+                    <label for="password" class="form-label" id="label-password" aria-live="off">PASS_CODE</label>
+                    <input type="password" id="password" name="password" class="terminal-input" placeholder="••••••••" required>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <button type="submit" class="btn-terminal monospace" id="submit-btn" style="width: 100%;" aria-live="off">ESTABLISH CONNECTION</button>
+                    <div style="text-align: center; margin-top: 10px;">
+                        <span class="monospace" style="font-size: 0.8rem; color: var(--text-muted);">NEW INVESTIGATOR? </span>
+                        <a href="{{ url_for('auth.register') }}" id="register-link" class="monospace" style="font-size: 0.8rem; color: var(--accent-secondary); text-decoration: none;" aria-live="off">REGISTER_TEAM.SH</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

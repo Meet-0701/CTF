@@ -1,0 +1,131 @@
+Generate fake news data · PY
+"""
+STEP 1: Generate synthetic Fake vs Real News dataset
+"""
+import pandas as pd
+import random
+
+random.seed(42)
+
+# --- Real news: factual, neutral tone, attributed sources ---
+real_templates = [
+    "The Reserve Bank of India announced a {change} in repo rate to {rate}% on {day}, citing inflation concerns, officials said.",
+    "Scientists at {inst} published a study in {journal} showing {finding}, according to the research team.",
+    "The {ministry} ministry confirmed on {day} that the new policy will take effect from next quarter.",
+    "Local authorities in {city} reported that infrastructure repairs will begin {day}, as per municipal officials.",
+    "{company} released its quarterly earnings report, showing revenue of Rs.{amt} crore, in line with analyst expectations.",
+    "The Election Commission announced the schedule for upcoming polls in {state}, to be held on {day}.",
+    "Health officials confirmed {num} new cases in {city} this week, urging residents to follow standard precautions.",
+    "The stock market closed {direction} today, with the Sensex moving by {pct}% amid mixed global cues.",
+]
+
+# --- Fake news: sensational, unverified, emotional triggers ---
+fake_templates = [
+    "SHOCKING: Doctors don't want you to know this ONE TRICK that cures {disease} overnight! Share before it's DELETED!",
+    "BREAKING: Government to give FREE {item} to every citizen starting tomorrow! Forward this to everyone NOW!",
+    "You won't BELIEVE what {celeb} said about {topic}! This will change everything you thought you knew!",
+    "URGENT WARNING: {item} is secretly causing {disease}! Big companies are HIDING the truth from you!",
+    "EXPOSED: Secret government plan to {conspiracy} revealed by anonymous insider! Share before they take it down!",
+    "Miracle cure for {disease} discovered by local man, doctors SHOCKED, hospitals don't want you to know!",
+    "ALIENS confirmed to have contacted {city} officials, government covering up the TRUTH! Wake up people!",
+    "This ONE WEIRD trick will make you rich overnight, banks HATE this, share before it gets banned!",
+]
+
+def fill_real(t):
+    return t.format(
+        change=random.choice(["a hike", "a cut", "no change"]), rate=round(random.uniform(4,8),2),
+        day=random.choice(["Monday","Tuesday","Wednesday","Thursday"]), inst=random.choice(["IIT Delhi","AIIMS","IISc"]),
+        journal=random.choice(["Nature","The Lancet","Science"]), finding=random.choice(["improved crop yields","new treatment options","climate patterns"]),
+        ministry=random.choice(["Finance","Health","Education","Transport"]), city=random.choice(["Ahmedabad","Mumbai","Delhi","Pune"]),
+        company=random.choice(["Tata Motors","Infosys","Reliance","Wipro"]), amt=random.randint(500,9000),
+        state=random.choice(["Gujarat","Maharashtra","Bihar","Kerala"]), num=random.randint(10,500),
+        direction=random.choice(["higher","lower","flat"]), pct=round(random.uniform(0.1,2.5),2)
+    )
+
+def fill_fake(t):
+    return t.format(
+        disease=random.choice(["cancer","diabetes","baldness","obesity"]), item=random.choice(["smartphones","rice","petrol","vaccines"]),
+        celeb=random.choice(["a famous actor","a top scientist","a politician"]), topic=random.choice(["the economy","5G towers","vaccines"]),
+        conspiracy=random.choice(["control the population","hide alien contact","manipulate elections"]),
+        city=random.choice(["Ahmedabad","Mumbai","Delhi"])
+    )
+
+N = 700
+real_news = [fill_real(random.choice(real_templates)) for _ in range(N)]
+fake_news = [fill_fake(random.choice(fake_templates)) for _ in range(N)]
+
+df = pd.DataFrame({
+    "text": real_news + fake_news,
+    "label": [0]*N + [1]*N   # 0 = real, 1 = fake
+})
+df = df.sample(frac=1, random_state=42).reset_index(drop=True)
+
+df.to_csv("/home/claude/fraud_detector/data/fake_news_synthetic.csv", index=False)
+print(f"Dataset saved: {df.shape[0]} rows")
+print(df.head(4))
+
+
+Train fake news · PY
+
+"""
+STEP 2: Train Fake News Detector
+"""
+import pandas as pd
+import joblib
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import PassiveAggressiveClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report
+from sklearn.calibration import CalibratedClassifierCV
+
+df = pd.read_csv("/home/claude/fraud_detector/data/fake_news_synthetic.csv")
+X, y = df["text"], df["label"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+vectorizer = TfidfVectorizer(ngram_range=(1, 2), max_features=1500, stop_words="english")
+X_train_vec = vectorizer.fit_transform(X_train)
+X_test_vec = vectorizer.transform(X_test)
+
+# PassiveAggressive doesn't give probabilities by default, so we wrap it with
+# CalibratedClassifierCV to get confidence scores (needed for the dashboard)
+base_model = PassiveAggressiveClassifier(max_iter=1000, random_state=42)
+model = CalibratedClassifierCV(base_model, cv=3)
+model.fit(X_train_vec, y_train)
+
+y_pred = model.predict(X_test_vec)
+print("=== Classification Report ===")
+print(classification_report(y_test, y_pred, target_names=["Real", "Fake"]))
+
+joblib.dump(model, "/home/claude/fraud_detector/models/fake_news_model.joblib")
+joblib.dump(vectorizer, "/home/claude/fraud_detector/models/fake_news_vectorizer.joblib")
+print("\n✅ Model and vectorizer saved")
+
+
+Predict fake news · PY
+"""
+STEP 3: Test on brand-new news text
+"""
+import joblib
+
+model = joblib.load("/home/claude/fraud_detector/models/fake_news_model.joblib")
+vectorizer = joblib.load("/home/claude/fraud_detector/models/fake_news_vectorizer.joblib")
+
+def predict_news(text):
+    X = vectorizer.transform([text])
+    pred = model.predict(X)[0]
+    proba = model.predict_proba(X)[0][1]
+    verdict = "FAKE 🔴" if pred == 1 else "REAL 🟢"
+    print(f'"{text[:80]}..."\n  -> {verdict}  (confidence: {proba:.1%})\n')
+
+test_articles = [
+    "The Finance ministry confirmed on Wednesday that the new tax policy will take effect from next quarter.",
+    "SHOCKING: This ONE TRICK doctors don't want you to know cures diabetes overnight! Share before deleted!",
+    "The Sensex closed higher today, moving 1.2% amid positive global cues, according to market analysts.",
+    "BREAKING: Government to give FREE smartphones to every citizen starting tomorrow! Forward to everyone NOW!",
+]
+
+for a in test_articles:
+    predict_news(a)

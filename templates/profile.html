@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Profile Settings{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="glow-title">[ INVESTIGATOR_PROFILE ]</h2>
+        <div class="monospace text-muted" style="font-size:0.85rem;">EDIT CONFIGURATION PARAMETERS</div>
+    </div>
+
+    <!-- Flashed Alerts -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div style="margin-bottom: 25px;">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} monospace" style="padding: 10px 14px; font-size: 0.8rem; margin-bottom: 8px;">
+                        &gt; {{ message }}
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    <div class="grid-cols-2">
+        <!-- Team Profile settings -->
+        <div>
+            <form action="{{ url_for('profile') }}" method="POST" style="margin-bottom: 30px;">
+                <input type="hidden" name="action" value="update_profile">
+                
+                <h3 class="glow-title" style="font-size:1rem; margin-bottom:15px;">:: PROFILE_DETAILS</h3>
+
+                <div class="form-group" style="margin-bottom: 25px;">
+                    <label class="form-label" for="team_name">TEAM DESIGNATION (NAME)</label>
+                    <input type="text" id="team_name" name="team_name" class="terminal-input" value="{{ team.team_name }}" required>
+                </div>
+
+                <button type="submit" class="btn-terminal monospace">SAVE PROFILE</button>
+            </form>
+
+            <form action="{{ url_for('profile') }}" method="POST">
+                <input type="hidden" name="action" value="change_password">
+
+                <h3 class="glow-title" style="font-size:1rem; margin-bottom:15px; margin-top: 40px;">:: SECURITY_PARAMETERS</h3>
+
+                <div class="form-group">
+                    <label class="form-label" for="current_password">CURRENT PASS_CODE</label>
+                    <input type="password" id="current_password" name="current_password" class="terminal-input" required>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="new_password">NEW PASS_CODE (MIN 8 CHARS)</label>
+                    <input type="password" id="new_password" name="new_password" class="terminal-input" required>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 25px;">
+                    <label class="form-label" for="confirm_password">CONFIRM NEW PASS_CODE</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="terminal-input" required>
+                </div>
+
+                <button type="submit" class="btn-terminal monospace">COMMIT PASSWORD</button>
+            </form>
+        </div>
+
+        <!-- Team Members Display -->
+        <div style="border-left: 1px solid var(--border-color); padding-left: 30px;">
+            <h3 class="glow-title" style="font-size:1rem; margin-bottom:15px;">:: ROSTER_MEMBERS</h3>
+
+            <div class="monospace text-muted alert alert-warning" style="font-size: 0.8rem; margin-bottom: 20px;">
+                Member details cannot be changed after registration. Contact the organizer if corrections are needed.
+            </div>
+
+            <!-- Leader -->
+            {% if team.leader %}
+            <div style="background: rgba(0, 255, 178, 0.05); border: 1px solid var(--accent); padding: 15px; border-radius: 4px; margin-bottom: 15px;">
+                <div style="margin-bottom: 10px;">
+                    <span class="badge badge-web monospace" style="font-size: 0.7rem; font-weight: bold;">[ TEAM_LEADER ]</span>
+                </div>
+                <div class="monospace" style="font-size: 0.9rem; color: var(--text);">
+                    <strong style="color: var(--accent);">{{ team.leader.full_name }}</strong> (you)<br>
+                    <span style="color: var(--text-muted); font-size: 0.8rem;">
+                        Email: {{ team.leader.email }}<br>
+                        Mobile: {{ team.leader.mobile }}<br>
+                        Sem/Div: {{ team.leader.semester }} / {{ team.leader.division }}
+                    </span>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Members List -->
+            {% if team.members and team.members|length > 0 %}
+                {% for member in team.members %}
+                <div style="background: rgba(7, 11, 18, 0.4); border: 1px solid rgba(0, 255, 178, 0.2); padding: 15px; border-radius: 4px; margin-bottom: 15px;">
+                    <div style="margin-bottom: 10px;">
+                        <span class="badge badge-default monospace" style="font-size: 0.7rem; font-weight: bold;">[ MEMBER_{{ loop.index }} ]</span>
+                    </div>
+                    <div class="monospace" style="font-size: 0.9rem; color: var(--text);">
+                        <strong>{{ member.full_name }}</strong><br>
+                        <span style="color: var(--text-muted); font-size: 0.8rem;">
+                            Email: {{ member.email }}<br>
+                            Mobile: {{ member.mobile }}<br>
+                            Sem/Div: {{ member.semester }} / {{ member.division }}
+                        </span>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+            
+            {% if not team.leader %}
+            <div class="monospace text-muted" style="background: rgba(14,20,32,0.3); border: 1px dashed rgba(125,138,158,0.2); padding: 20px; text-align:center;">
+                NO REGISTERED OPERATORS FOUND (LEGACY ACCOUNT).
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

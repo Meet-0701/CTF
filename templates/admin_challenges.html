@@ -1,0 +1,201 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Manage Challenges — CBI Admin{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="glow-title">[ CHALLENGE_REGISTRY ]</h2>
+        <a href="#add-form" class="btn-terminal monospace" style="font-size: 0.8rem; padding: 6px 12px; text-decoration: none;">+ NEW_OBJECTIVE</a>
+    </div>
+
+    {% if challenges %}
+    <div class="table-container">
+        <table class="terminal-table">
+            <thead>
+                <tr>
+                    <th>NAME</th>
+                    <th>CATEGORY</th>
+                    <th style="text-align: center;">POINTS</th>
+                    <th style="text-align: center;">DIFFICULTY</th>
+                    <th style="text-align: center;">HINTS</th>
+                    <th style="text-align: center;">STATUS</th>
+                    <th style="text-align: right; width: 180px;">ACTIONS</th>
+                </tr>
+            </thead>
+            <tbody class="monospace">
+                {% for c in challenges %}
+                <tr>
+                    <td style="font-weight: 600;">{{ c.name }}</td>
+                    <td><span class="badge badge-{{ c.category.lower().replace(' ', '-') }}">{{ c.category }}</span></td>
+                    <td style="text-align: center; color: var(--accent-warning);">{{ c.points }}</td>
+                    <td style="text-align: center;">{{ c.difficulty }} / 3</td>
+                    <td style="text-align: center;">{{ c.hints|length }}</td>
+                    <td style="text-align: center;" id="status-cell-{{ c._id }}">
+                        {% if c.is_active %}
+                        <span class="status-indicator" style="cursor: pointer;" onclick="toggleChallenge('{{ c._id }}')">
+                            <span class="status-dot active"></span> ACTIVE
+                        </span>
+                        {% else %}
+                        <span class="status-indicator" style="cursor: pointer;" onclick="toggleChallenge('{{ c._id }}')">
+                            <span class="status-dot danger"></span> INACTIVE
+                        </span>
+                        {% endif %}
+                    </td>
+                    <td style="text-align: right;">
+                        <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                            <a href="{{ url_for('admin.edit_challenge', id=c._id) }}" class="monospace" style="color: var(--accent); text-decoration:none;">[ EDIT ]</a>
+                            <form action="{{ url_for('admin.delete_challenge', id=c._id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete the challenge \'{{ c.name }}\'? This will delete all solves/submissions history associated with it.')" style="margin: 0;">
+                                <button type="submit" class="monospace" style="background:transparent; border:none; color:var(--accent-secondary); cursor:pointer; font-size: inherit;">[ DELETE ]</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="monospace text-muted" style="text-align: center; padding: 40px 0;">
+        &gt; NO CHALLENGES CREATED YET. ADD ONE BELOW.
+    </div>
+    {% endif %}
+</div>
+
+<!-- Add Challenge Form Panel -->
+<div class="panel" id="add-form">
+    <div class="panel-header">
+        <h3 class="glow-title" style="font-size: 1.1rem;">:: ADD_NEW_CHALLENGE</h3>
+    </div>
+
+    <form action="{{ url_for('admin.challenges') }}" method="POST">
+        <div class="grid-cols-2" style="margin-bottom: 0; gap: 20px;">
+            <div class="form-group">
+                <label class="form-label" for="name">CHALLENGE NAME</label>
+                <input type="text" id="name" name="name" class="terminal-input" placeholder="e.g. Broken Token" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="category">CATEGORY</label>
+                <select id="category" name="category" class="terminal-select monospace">
+                    <option value="Web">Web (Web Exploitation)</option>
+                    <option value="Crypto">Crypto (Cryptography)</option>
+                    <option value="Forensics">Forensics (Digital Forensics)</option>
+                    <option value="Steganography">Steganography</option>
+                    <option value="Malware">Malware (Malware Analysis)</option>
+                    <option value="Reverse Engineering">Reverse Engineering</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="grid-cols-2" style="margin-bottom: 0; gap: 20px;">
+            <div class="form-group">
+                <label class="form-label" for="points">POINTS VALUE</label>
+                <input type="number" id="points" name="points" class="terminal-input" value="100" min="1" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="difficulty">DIFFICULTY RANKING (1-3)</label>
+                <select id="difficulty" name="difficulty" class="terminal-select monospace">
+                    <option value="1">1 (Beginner)</option>
+                    <option value="2">2 (Intermediate)</option>
+                    <option value="3">3 (Expert)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="description">DESCRIPTION / INSTRUCTIONS</label>
+            <textarea id="description" name="description" class="terminal-textarea" placeholder="Explain the objective, constraints, and instructions..." required style="min-height: 120px;"></textarea>
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="flag">FLAG STRING (HASHEd AUTOMATICALLY)</label>
+            <input type="text" id="flag" name="flag" class="terminal-input" placeholder="flag{flag_format_here}" required autocomplete="off">
+        </div>
+
+        <div class="form-group">
+            <label class="form-label" for="resource_link">RESOURCE / DOWNLOAD LINK (OPTIONAL)</label>
+            <input type="url" id="resource_link" name="resource_link" class="terminal-input" placeholder="https://example.com/files/binary.zip" autocomplete="off">
+        </div>
+
+        <!-- Hints Table Creator -->
+        <div class="form-group" style="margin-top: 30px; margin-bottom: 30px;">
+            <label class="form-label" style="display: flex; justify-content: space-between; align-items: center;">
+                <span>INVESTIGATION HINTS</span>
+                <button type="button" class="pill monospace" onclick="addHintRow()" style="padding: 2px 8px; font-size: 0.75rem;">+ ADD_HINT</button>
+            </label>
+            
+            <div class="table-container" style="margin-bottom: 0; border: 1px solid rgba(125,138,158,0.1); background: rgba(7,11,18,0.2);">
+                <table class="terminal-table" style="font-size: 0.85rem;">
+                    <thead>
+                        <tr>
+                            <th>HINT TEXT</th>
+                            <th style="width: 180px;">POINT DEDUCTION</th>
+                            <th style="width: 50px; text-align: center;">DEL</th>
+                        </tr>
+                    </thead>
+                    <tbody id="hints-tbody">
+                        <!-- Populated dynamically with JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 30px; display: flex; align-items: center; gap: 10px;">
+            <input type="checkbox" id="is_active" name="is_active" checked style="accent-color: var(--accent); width: 18px; height: 18px; cursor: pointer;">
+            <label for="is_active" class="monospace" style="cursor: pointer; user-select: none; font-size: 0.85rem; color: var(--text-primary);">RELEASE TO COMPETITION IMMEDIATELY (IS_ACTIVE)</label>
+        </div>
+
+        <button type="submit" class="btn-terminal monospace">INITIALIZE OBJECTIVE</button>
+    </form>
+</div>
+
+<script>
+// AJAX Challenge Status Toggle
+function toggleChallenge(id) {
+    fetch(`/admin/challenges/${id}/toggle_active`, {
+        method: 'POST'
+    })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === 'success') {
+            const cell = document.getElementById(`status-cell-${id}`);
+            if (data.is_active) {
+                cell.innerHTML = `
+                    <span class="status-indicator" style="cursor: pointer;" onclick="toggleChallenge('${id}')">
+                        <span class="status-dot active"></span> ACTIVE
+                    </span>
+                `;
+            } else {
+                cell.innerHTML = `
+                    <span class="status-indicator" style="cursor: pointer;" onclick="toggleChallenge('${id}')">
+                        <span class="status-dot danger"></span> INACTIVE
+                    </span>
+                `;
+            }
+        } else {
+            alert("Failed to toggle status: " + data.message);
+        }
+    })
+    .catch(err => alert("Error communicating with server."));
+}
+
+// Add Hint input elements dynamically
+function addHintRow() {
+    const tbody = document.getElementById('hints-tbody');
+    const index = tbody.children.length;
+    const row = document.createElement('tr');
+    row.innerHTML = `
+        <td>
+            <input type="text" name="hint_text[]" class="terminal-input" placeholder="Provide hint instructions..." required style="padding: 6px 10px; font-size: 0.85rem;">
+        </td>
+        <td>
+            <input type="number" name="hint_deduction[]" class="terminal-input" value="20" min="0" required style="padding: 6px 10px; font-size: 0.85rem;">
+        </td>
+        <td style="text-align: center; vertical-align: middle;">
+            <button type="button" class="monospace" onclick="this.closest('tr').remove()" style="background:transparent; border:none; color:var(--accent-secondary); cursor:pointer; font-weight:700;">[X]</button>
+        </td>
+    `;
+    tbody.appendChild(row);
+}
+</script>
+{% endblock %}

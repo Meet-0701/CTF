@@ -1,0 +1,176 @@
+Generate phishing url data · PY
+"""
+STEP 1: Generate synthetic Phishing URL dataset
+"""
+import pandas as pd
+import numpy as np
+import random
+
+random.seed(42)
+np.random.seed(42)
+
+# --- Safe URLs: normal, clean domains ---
+safe_domains = ["google.com", "amazon.in", "flipkart.com", "youtube.com", "wikipedia.org",
+                 "github.com", "linkedin.com", "microsoft.com", "apple.com", "netflix.com",
+                 "irctc.co.in", "sbi.co.in", "hdfcbank.com", "paytm.com", "instagram.com"]
+safe_paths = ["/", "/login", "/account", "/products", "/search?q=shoes", "/watch?v=abc123",
+              "/user/profile", "/help", "/about", "/contact", "/checkout"]
+
+def make_safe_url():
+    domain = random.choice(safe_domains)
+    path = random.choice(safe_paths)
+    return f"https://www.{domain}{path}"
+
+# --- Phishing URLs: suspicious patterns ---
+fake_brand_variants = ["paypa1", "amaz0n", "app1e", "faceb00k", "netfl1x", "goog1e",
+                        "sbi-secure", "hdfc-verify", "paytm-kyc", "irctc-refund"]
+suspicious_tlds = [".tk", ".xyz", ".top", ".club", ".info", ".ru", ".cn"]
+suspicious_paths = ["/verify-account", "/update-kyc-now", "/claim-reward", "/login.php?id=",
+                     "/secure/confirm", "/win-prize-2024", "/reset-password-urgent",
+                     "/account-suspended", "/free-gift-claim"]
+
+def make_phishing_url():
+    style = random.choice(["ip", "typosquat", "long_subdomain", "suspicious_tld"])
+    if style == "ip":
+        ip = f"{random.randint(1,255)}.{random.randint(0,255)}.{random.randint(0,255)}.{random.randint(0,255)}"
+        return f"http://{ip}{random.choice(suspicious_paths)}"
+    elif style == "typosquat":
+        brand = random.choice(fake_brand_variants)
+        return f"http://{brand}.com{random.choice(suspicious_paths)}"
+    elif style == "long_subdomain":
+        brand = random.choice(["sbi", "paytm", "hdfc", "amazon"])
+        junk = "".join(random.choices("abcdefghijklmnop", k=8))
+        return f"http://{brand}-secure-{junk}.verify-login.com{random.choice(suspicious_paths)}"
+    else:
+        junk = "".join(random.choices("abcdefghijklmnop", k=6))
+        tld = random.choice(suspicious_tlds)
+        return f"http://{junk}{tld}{random.choice(suspicious_paths)}"
+
+# Generate dataset
+N = 1500
+safe_urls = [make_safe_url() for _ in range(N)]
+phishing_urls = [make_phishing_url() for _ in range(N)]
+
+df = pd.DataFrame({
+    "url": safe_urls + phishing_urls,
+    "label": [0]*N + [1]*N   # 0 = safe, 1 = phishing
+})
+df = df.sample(frac=1, random_state=42).reset_index(drop=True)
+
+df.to_csv("/home/claude/fraud_detector/data/phishing_urls_synthetic.csv", index=False)
+print(f"Dataset saved: {df.shape[0]} rows")
+print(df.head(10))
+
+Train phishing url · PY.
+"""
+STEP 2: Train Phishing URL Detector
+Approach: combine hand-crafted URL features + character n-gram TF-IDF text features
+"""
+import pandas as pd
+import numpy as np
+import re
+import joblib
+from urllib.parse import urlparse
+from scipy.sparse import hstack, csr_matrix
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.ensemble import RandomForestClassifier
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report
+
+df = pd.read_csv("/home/claude/fraud_detector/data/phishing_urls_synthetic.csv")
+
+# ---- Hand-crafted features (things a human would also check) ----
+def extract_features(url):
+    parsed = urlparse(url)
+    domain = parsed.netloc
+    return {
+        "url_length": len(url),
+        "num_dots": url.count("."),
+        "num_hyphens": url.count("-"),
+        "num_digits": sum(c.isdigit() for c in url),
+        "has_ip": 1 if re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", domain) else 0,
+        "is_https": 1 if url.startswith("https") else 0,
+        "num_subdomains": domain.count("."),
+        "suspicious_tld": 1 if any(url.endswith(t) or f"{t}/" in url for t in [".tk", ".xyz", ".top", ".club", ".info", ".ru", ".cn"]) else 0,
+        "has_at_symbol": 1 if "@" in url else 0,
+        "path_length": len(parsed.path),
+    }
+
+feature_df = pd.DataFrame([extract_features(u) for u in df["url"]])
+
+# ---- Text features: character n-grams (captures typosquatting patterns like "paypa1") ----
+vectorizer = TfidfVectorizer(analyzer="char", ngram_range=(2, 4), max_features=500)
+X_text = vectorizer.fit_transform(df["url"])
+
+# ---- Combine both feature sets ----
+X_combined = hstack([csr_matrix(feature_df.values), X_text])
+y = df["label"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X_combined, y, test_size=0.2, random_state=42, stratify=y
+)
+
+model = RandomForestClassifier(n_estimators=200, max_depth=15, random_state=42, n_jobs=-1)
+model.fit(X_train, y_train)
+
+y_pred = model.predict(X_test)
+print("=== Classification Report ===")
+print(classification_report(y_test, y_pred, target_names=["Safe", "Phishing"]))
+
+# ---- Save everything needed for inference ----
+joblib.dump(model, "/home/claude/fraud_detector/models/phishing_url_model.joblib")
+joblib.dump(vectorizer, "/home/claude/fraud_detector/models/phishing_url_vectorizer.joblib")
+joblib.dump(list(feature_df.columns), "/home/claude/fraud_detector/models/phishing_url_feature_names.joblib")
+
+print("\n✅ Model, vectorizer, and feature list saved")
+
+Predict phishing url · PY
+"""
+STEP 3: Test the trained model on brand-new URLs (this is what your API route will do)
+"""
+import joblib
+import pandas as pd
+import re
+from urllib.parse import urlparse
+from scipy.sparse import hstack, csr_matrix
+
+model = joblib.load("/home/claude/fraud_detector/models/phishing_url_model.joblib")
+vectorizer = joblib.load("/home/claude/fraud_detector/models/phishing_url_vectorizer.joblib")
+feature_names = joblib.load("/home/claude/fraud_detector/models/phishing_url_feature_names.joblib")
+
+def extract_features(url):
+    parsed = urlparse(url)
+    domain = parsed.netloc
+    return {
+        "url_length": len(url),
+        "num_dots": url.count("."),
+        "num_hyphens": url.count("-"),
+        "num_digits": sum(c.isdigit() for c in url),
+        "has_ip": 1 if re.match(r"^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$", domain) else 0,
+        "is_https": 1 if url.startswith("https") else 0,
+        "num_subdomains": domain.count("."),
+        "suspicious_tld": 1 if any(url.endswith(t) or f"{t}/" in url for t in [".tk", ".xyz", ".top", ".club", ".info", ".ru", ".cn"]) else 0,
+        "has_at_symbol": 1 if "@" in url else 0,
+        "path_length": len(parsed.path),
+    }
+
+def predict_url(url):
+    feats = pd.DataFrame([extract_features(url)])[feature_names]
+    text_feats = vectorizer.transform([url])
+    X = hstack([csr_matrix(feats.values), text_feats])
+    pred = model.predict(X)[0]
+    proba = model.predict_proba(X)[0][1]
+    verdict = "PHISHING 🔴" if pred == 1 else "SAFE 🟢"
+    print(f"{url}\n  -> {verdict}  (confidence: {proba:.1%})\n")
+
+# Test with completely new URLs the model has never seen
+test_urls = [
+    "https://www.amazon.in/products",
+    "http://paypa1-secure-login.xyz/verify-account",
+    "http://192.168.45.12/claim-reward",
+    "https://www.sbi.co.in/login",
+    "http://hdfc-kyc-update-urgent.top/reset-password-urgent",
+]
+
+for u in test_urls:
+    predict_url(u)

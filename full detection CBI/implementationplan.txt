@@ -1,0 +1,147 @@
+# PROMPT — Paste this into Antigravity
+
+Build a complete, production-structured **AI-Powered Multi-Fraud Detection Platform** — a single full-stack web application with Python ML backend and a unified dashboard frontend.
+
+## 1. Tech Stack (mandatory)
+- **Backend:** Python, FastAPI (or Flask), REST API endpoints
+- **ML:** scikit-learn (TF-IDF + Logistic Regression / Random Forest for text classifiers, Random Forest / XGBoost for tabular/transaction data), joblib for model persistence
+- **Frontend:** React (or plain HTML/CSS/JS if simpler) — single dashboard with a sidebar listing every module, each opening a dedicated tool page
+- **Database:** SQLite (for storing scan history / analytics dashboard) using SQLAlchemy
+- **Deployment target:** Must run with `pip install -r requirements.txt` + `uvicorn main:app`, Docker-ready (include a `Dockerfile` and `render.yaml` / `Procfile` for Render/Railway hosting)
+
+## 2. Project Structure
+```
+fraud-detection-platform/
+├── backend/
+│   ├── main.py                  # FastAPI app, all routes registered here
+│   ├── requirements.txt
+│   ├── Dockerfile
+│   ├── database.py              # SQLAlchemy models for scan history
+│   ├── models/                  # saved .joblib ML models
+│   ├── training/                # scripts to generate synthetic data + train each model
+│   │   ├── generate_datasets.py
+│   │   ├── train_phishing_url.py
+│   │   ├── train_fake_news.py
+│   │   ├── train_email_phishing.py
+│   │   ├── train_credit_card_fraud.py
+│   │   ├── train_otp_scam.py
+│   │   ├── train_job_portal.py
+│   │   ├── train_loan_app.py
+│   │   ├── train_social_media_scam.py
+│   │   ├── train_login_page.py
+│   │   ├── train_shopping_site.py
+│   │   └── train_document_fraud.py
+│   └── routers/
+│       ├── url_fraud.py
+│       ├── fake_news.py
+│       ├── email_phishing.py
+│       ├── pdf_scan.py
+│       ├── zip_scan.py
+│       ├── password_strength.py
+│       ├── shopping_site.py
+│       ├── credit_card.py
+│       ├── qr_code.py
+│       ├── login_page.py
+│       ├── banking_transaction.py
+│       ├── otp_scam.py
+│       ├── payment_fraud.py
+│       ├── document_fraud.py
+│       ├── job_portal.py
+│       ├── loan_app.py
+│       ├── social_media_scam.py
+│       ├── ai_image_detector.py
+│       ├── image_malware_scan.py
+│       └── analytics.py
+└── frontend/
+    ├── package.json
+    └── src/
+        ├── App.jsx
+        ├── components/Sidebar.jsx
+        ├── pages/ (one page per module above)
+        └── pages/Dashboard.jsx   # analytics charts (recharts) of all past scans
+```
+
+## 3. Modules — exact behavior for each
+
+For every module: build a **real trained ML model** (not just if/else rules) using a synthetic-but-realistic dataset generated in `generate_datasets.py`. Each router loads the corresponding `.joblib` model at startup, exposes a POST endpoint, returns JSON: `{ "verdict": "fraud"/"safe"/"suspicious", "confidence": 0.0-1.0, "reasons": [ ... ] }`, and logs the result into the SQLite scan-history table (module name, input, verdict, confidence, timestamp) so the Analytics Dashboard can chart it.
+
+1. **Fraud Link Detection** — TF-IDF/char-ngram + Logistic Regression on URL strings; extra engineered features: URL length, count of hyphens/digits/subdomains, presence of IP address, HTTPS flag, suspicious TLD, Levenshtein distance to top 200 known brand domains (typosquatting check).
+2. **Fake News Detection** — TF-IDF + PassiveAggressive/Logistic Regression classifier on article title+body text.
+3. **AI Email Phishing Detection** — parse raw email (headers + body), features: sender domain mismatch, urgency keywords, link mismatch (display text vs href), spoofed header check, classifier on body text.
+4. **PDF Scam Detection** — extract text + embedded links from uploaded PDF (PyPDF2/pdfplumber), run same phishing/scam text classifier on extracted content, flag PDFs with embedded JavaScript or auto-launch actions.
+ — inspect ZIP contents without full extraction (filenames, nested archive bombs, double extensions like `.pdf.exe`, executable/script file types), flag zip-bomb ratio (compressed vs uncompressed size).
+6. **Password Strength Ch5. **ZIP File Scam Detection**ecker** — rule + entropy-based scoring (length, character classes, dictionary/common-password match via a bundled common-passwords list, estimated crack time).
+7. **Fake Shopping Website Detector** — classifier on site content/metadata features: domain age proxy (WHOIS if available, else heuristic), SSL presence, too-good-to-be-true discount keywords, missing contact/return-policy pages, social proof anomalies.
+8. **Credit Card Fraud Detection** — classic tabular model: Random Forest / XGBoost on transaction features (amount, time, merchant category, location mismatch, transaction velocity) trained on a synthetic dataset modeled after the public Kaggle "Credit Card Fraud Detection" feature distribution (V1–V28 PCA-style anonymized features + Amount + Class).
+9. **Fake QR Code Detection** — decode QR (pyzbar/opencv) to extract the embedded URL, then run it through the URL fraud classifier; also detect QR-in-QR / malformed QR structure anomalies.
+10. **Fake Login Page Detection** — given a URL or pasted HTML, extract form action mismatch vs domain, password field over HTTP, favicon/brand-logo text mismatch, classifier on page text + structural features.
+11. **Banking Transaction Fraud Detection** — same tabular pipeline as credit card model but tuned to banking transaction fields (account age, transfer amount, beneficiary new/known, time-of-day, geo mismatch).
+12. **OTP Scam Detection** — text classifier on SMS/chat message content (urgency + "share your OTP" + impersonation-of-bank patterns).
+13.  — tabular classifier combining transaction + device/browser fingerprint mismatch features.
+14. **Fake Document Detect**Online Payment Fraud Detection**ion** — OCR uploaded document image (pytesseract), check font/formatting inconsistency heuristics, classifier on extracted text for template-forgery language patterns.
+15. **Fake Job Portal Detection** — text classifier on job posting (salary-too-high, upfront-fee-request keywords, vague company info, personal-email domain instead of company domain).
+16. **Fake Loan App Detection** — text/metadata classifier on app description/permissions requested (contacts, SMS, gallery access = red flag), interest-rate/fee-disclosure absence.
+17. **Social Media Scam Detection** — text classifier on post/DM content (romance-scam, giveaway-scam, crypto-scam keyword+pattern detection).
+18. **AI-Generated Image Detection ("real ya fake")** — CNN or feature-based classifier (frequency-domain / noise-residual analysis, e.g. simple ELA — Error Level Analysis — plus a lightweight CNN trained on a small real-vs-AI-generated synthetic image set); be explicit in code comments that accuracy is limited without a large real dataset/GPU training.
+19. **Malware-in-Image Detection** — steganography/appended-payload check (file signature after image EOF marker, EXIF anomaly scan, entropy analysis of pixel data).
+20. **Fraud Analytics Dashboard** — aggregate all scan-history rows: total scans, fraud vs safe ratio per module, trend line over time, top flagged domains/keywords, all rendered with recharts.
+
+## 4. Non-functional requirements
+- Every model training script must be runnable standalone (`python train_x.py`) and save to `backend/models/*.joblib`.
+- `main.py` must gracefully handle a missing model file (return a clear error rather than crashing).
+- Include a `README.md` with local run instructions **and** deployment instructions for Render.com (Docker) and Railway.app, including environment variable setup and `PORT` binding.
+- Include CORS setup so the React frontend (deployed separately, e.g. Vercel) can call the API.
+- All file-upload endpoints must validate file size/type before processing.
+- Clearly log every prediction to SQLite for the analytics dashboard.
+
+## 5. Frontend Design (mandatory — detailed)
+
+Build the frontend as a **multi-page dashboard**, NOT a single scrolling page. Every module below must be its own **separate route/page** with its own dedicated UI, not a shared generic form.
+
+### 5.1 Overall layout
+- **Left Sidebar (fixed, collapsible on mobile):** Anthropic-style clean dark sidebar with grouped sections:
+  - 🏠 Dashboard (analytics home)
+  - 🔗 Link & Web Security → Fraud Link Detection, Fake Shopping Website, Fake Login Page, Fake QR Code
+  - 📧 Communication Fraud → Email Phishing, OTP Scam, Social Media Scam
+  - 💳 Financial Fraud → Credit Card Fraud, Banking Transaction Fraud, Online Payment Fraud
+  - 📄 Document & File Security → PDF Scam, ZIP File Scam, Fake Document Detection
+  - 🧑‍💼 Employment/Loan Fraud → Fake Job Portal, Fake Loan App
+  - 🖼️ Media Forensics → AI-Generated Image Detector, Malware-in-Image Scanner
+  - 🔒 Utilities → Password Strength Checker
+  - 📰 Content → Fake News Detection
+- **Top bar:** app logo/name, global search across tools, dark/light mode toggle.
+- **Each module page follows this identical template (for consistency):**
+  1. Page header: icon + module name + one-line description
+  2. Input panel on the left (varies per module — text box / URL box / file upload / image upload)
+  3. "Scan" / "Check" button (primary color, loading spinner while calling API)
+  4. Result panel on the right: big verdict badge (🟢 Safe / 🟡 Suspicious / 🔴 Fraud), confidence % as a circular progress ring, expandable "Why this verdict?" list of reasons returned by the API
+  5. "Recent scans" mini table at the bottom of the page (last 5 scans for that module, from scan history)
+
+### 5.2 Per-module input UI specifics
+- **Fraud Link Detection:** single URL input + "Paste & Scan" button; show a URL-breakdown chip row (domain, TLD, HTTPS✓/✗, length).
+- **Fake News Detection:** two fields — headline + article body textarea; word-count indicator.
+- **Email Phishing Detection:** large textarea for pasting raw email OR a `.eml` file upload toggle; show parsed sender/subject/links as a preview card before scanning.
+- **PDF Scam Detection:** drag-and-drop file upload zone (accept `.pdf` only), show file name/size, extracted-text preview panel after scan.
+- **ZIP File Scam Detection:** drag-and-drop zone (accept `.zip`), show a file-tree preview of contents with risky files highlighted in red.
+- **Password Strength:** live-typing password input (masked, with show/hide eye icon), animated strength meter bar (red→yellow→green) that updates on every keystroke, crack-time estimate text.
+- **Fake Shopping Website Detector:** URL input; result page shows a checklist card (SSL ✓/✗, contact page found ✓/✗, discount-language flag, etc.)
+- **Credit Card / Banking Transaction / Online Payment Fraud:** a clean transaction-entry form (amount, merchant, location, time, account age) with sliders/number inputs, not raw JSON.
+- **Fake QR Code Detection:** drag-and-drop image upload zone for the QR image, show decoded URL text + then reuse the URL-breakdown chip row.
+- **Fake Login Page Detection:** URL input OR paste-HTML textarea toggle; show side-by-side "what we found" comparison (claimed brand vs actual domain).
+- **OTP Scam / Social Media Scam:** SMS/DM-style chat-bubble mock preview of the pasted message before scanning, for visual context.
+- **Fake Document Detection:** image/PDF upload zone, OCR-extracted text preview panel.
+- **Fake Job Portal / Fake Loan App:** structured form (job title, company, salary, description textarea / app name, permissions checklist) instead of one big textbox.
+- **AI-Generated Image Detector:** image upload with drag-and-drop, preview thumbnail, and an Error-Level-Analysis (ELA) heatmap image shown next to the original after scanning.
+- **Malware-in-Image Scanner:** image upload zone, result shows entropy graph + EXIF metadata table.
+- **Fraud Analytics Dashboard:** grid of stat cards (total scans, fraud caught, most-flagged module) + recharts: line chart (scans over time), bar chart (fraud vs safe per module), pie chart (fraud distribution by category).
+
+### 5.3 Visual style guide
+- Typography: clean sans-serif (Inter or similar), bold large verdict text.
+- Color system: neutral gray/white base, semantic colors only for verdicts (green/amber/red), one accent color (e.g. indigo/blue) for buttons/links — avoid rainbow UI.
+- Rounded cards (12–16px radius), soft shadows, generous whitespace, no clutter.
+- Every page must be responsive (mobile: sidebar collapses to bottom nav or hamburger drawer).
+- Use lucide-react icons throughout for consistency.
+- Empty/loading/error states designed for every page (skeleton loaders while scanning, friendly error message on API failure).
+
+## 6. Deliverable
+Generate the full repository with all files above, working synthetic-data training pipelines, a functioning FastAPI backend, and the fully-designed multi-page React dashboard described in Section 5 — every module as its own page, using its own tailored input UI, calling its real API endpoint, and displaying results with a verdict badge (green/yellow/red) and confidence %.

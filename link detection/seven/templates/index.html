@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShieldScan Pro - Cyber Guard</title>
+    <style>
+        :root {
+            --bg: #0b0e14;
+            --card: #151921;
+            --primary: #3b82f6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --text: #e2e8f0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background: var(--card);
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            border: 1px solid #2d3748;
+        }
+
+        h1 { text-align: center; color: var(--primary); margin-bottom: 10px; }
+        p.subtitle { text-align: center; color: #718096; margin-bottom: 30px; }
+
+        .input-group { position: relative; margin-bottom: 20px; }
+        input {
+            width: 100%;
+            padding: 15px;
+            background: #1a202c;
+            border: 2px solid #2d3748;
+            border-radius: 12px;
+            color: white;
+            font-size: 16px;
+            box-sizing: border-box;
+            transition: 0.3s;
+        }
+        input:focus { border-color: var(--primary); outline: none; }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        button:hover { background: #2563eb; transform: translateY(-2px); }
+
+        .result-box {
+            margin-top: 30px;
+            padding: 25px;
+            border-radius: 15px;
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .status-header { font-size: 22px; font-weight: bold; margin-bottom: 15px; text-align: center; }
+        
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-top: 20px; }
+        .item {
+            background: rgba(0,0,0,0.3);
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            border: 1px solid #2d3748;
+        }
+        .item b { display: block; color: var(--primary); margin-bottom: 5px; font-size: 12px; text-transform: uppercase; }
+
+        .risk-high { border: 2px solid var(--danger); background: rgba(239, 68, 68, 0.05); }
+        .risk-warn { border: 2px solid var(--warning); background: rgba(245, 158, 11, 0.05); }
+        .risk-safe { border: 2px solid var(--success); background: rgba(16, 185, 129, 0.05); }
+
+        .leak-warning {
+            color: var(--danger);
+            font-weight: bold;
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            padding: 10px;
+            border: 1px dashed var(--danger);
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🛡️ ShieldScan Pro</h1>
+    <p class="subtitle">Industry-Level Phishing & Malware Link Checker</p>
+
+    <div class="input-group">
+        <input type="text" id="urlInput" placeholder="Paste link (e.g., bit.ly/xyz or google.com)">
+    </div>
+    <button onclick="scanLink()">Start Deep Scan</button>
+
+    <div id="result" class="result-box">
+        <div id="statusTitle" class="status-header">Scanning...</div>
+        <div id="leakAlert"></div>
+
+        <div class="grid">
+            <div class="item"><b>Status</b><span id="dnsVal"></span></div>
+            <div class="item"><b>SSL Encryption</b><span id="sslVal"></span></div>
+            <div class="item"><b>Domain Age</b><span id="ageVal"></span></div>
+            <div class="item"><b>Malware Engines</b><span id="malVal"></span></div>
+        </div>
+        <p id="redirectInfo" style="font-size: 12px; color: #a0aec0; margin-top: 15px; text-align: center;"></p>
+    </div>
+</div>
+
+<script>
+    async function scanLink() {
+        const url = document.getElementById('urlInput').value;
+        const resBox = document.getElementById('result');
+        if(!url) return alert("Please enter a URL first!");
+
+        // Reset UI
+        resBox.style.display = "block";
+        resBox.className = "result-box";
+        document.getElementById('statusTitle').innerText = "🔍 Analyzing Intelligence...";
+        document.getElementById('leakAlert').innerHTML = "";
+        document.getElementById('redirectInfo').innerText = "";
+
+        try {
+            const response = await fetch('/scan', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({url: url})
+            });
+            const d = await response.json();
+
+            // Handling Dead Links
+            if (d.status === "not_found") {
+                resBox.classList.add('risk-high');
+                document.getElementById('statusTitle').innerText = "🛑 DEAD LINK / INACTIVE";
+                document.getElementById('statusTitle').style.color = "var(--danger)";
+                document.getElementById('dnsVal').innerText = "Domain Not Found";
+                return;
+            }
+
+            // Risk Logic
+            if (d.risk_score >= 80) {
+                resBox.classList.add('risk-high');
+                document.getElementById('statusTitle').innerText = "🛑 DANGEROUS / MALICIOUS";
+                document.getElementById('statusTitle').style.color = "var(--danger)";
+            } else if (d.risk_score >= 40) {
+                resBox.classList.add('risk-warn');
+                document.getElementById('statusTitle').innerText = "⚠️ SUSPICIOUS / UNSAFE";
+                document.getElementById('statusTitle').style.color = "var(--warning)";
+            } else {
+                resBox.classList.add('risk-safe');
+                document.getElementById('statusTitle').innerText = "✅ LOOKS SAFE";
+                document.getElementById('statusTitle').style.color = "var(--success)";
+            }
+
+            // Fill Data
+            document.getElementById('dnsVal').innerText = "Active Domain";
+            document.getElementById('sslVal').innerText = d.ssl_msg || "Unknown";
+            document.getElementById('ageVal').innerText = d.age !== "Unknown" ? d.age + " Days" : "N/A";
+            document.getElementById('malVal').innerText = `${d.malicious || 0} Engines Flagged`;
+            
+            if (!d.ssl_ok) {
+                document.getElementById('leakAlert').innerHTML = `<div class="leak-warning">⚠️ DATA LEAK RISK: No SSL Encryption found.</div>`;
+            }
+
+            if (d.is_redirected) {
+                document.getElementById('redirectInfo').innerText = `Destination: ${d.url}`;
+            }
+
+        } catch (error) {
+            document.getElementById('statusTitle').innerText = "❌ Scan Failed. Check Backend.";
+        }
+    }
+</script>
+
+</body>
+</html>

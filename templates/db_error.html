@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBI — Database Connection Failure</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="crt-container">
+    <div class="grid-overlay"></div>
+    <div class="crt-scanline crt-flicker"></div>
+    <div class="crt-vignette"></div>
+
+    <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; z-index: 10; position: relative;">
+        <div class="panel fade-slide-up" style="max-width: 650px; width: 100%; box-shadow: 0 0 30px rgba(255, 59, 92, 0.1); border-color: var(--accent-danger);">
+            <div style="border-bottom: 1px solid var(--accent-danger); padding-bottom: 15px; margin-bottom: 20px;">
+                <h2 class="glow-title" style="color: var(--accent-danger); text-shadow: 0 0 10px rgba(255, 59, 92, 0.4); font-size:1.4rem;">[ DATABASE_CRITICAL_FAILURE ]</h2>
+            </div>
+
+            <p class="monospace" style="font-size: 0.9rem; line-height: 1.6; margin-bottom: 20px;">
+                &gt; Unable to establish handshakes with the database. The Cyber Bureau Investigator backend cannot initialize core operations.<br><br>
+                <strong style="color: var(--accent-warning);">STEPS TO RESOLVE:</strong><br>
+                1. Open the file <code style="color: var(--accent-secondary);">.env</code> located in your project root.<br>
+                2. Set the variable <code style="color: var(--accent-secondary);">MONGODB_URI</code> to your actual MongoDB Atlas connection string.<br>
+                3. Ensure your MongoDB Atlas cluster whitelists your current IP address (Atlas &rarr; Network Access).<br>
+                4. Restart the Flask application process.
+            </p>
+
+            <div class="monospace" style="background: rgba(255, 59, 92, 0.05); border-left: 3px solid var(--accent-danger); padding: 15px; font-size: 0.8rem; color: #ff8b9e; word-break: break-all;">
+                <div>EXCEPTION DETAILS:</div>
+                <div style="margin-top: 5px;">{{ error }}</div>
+            </div>
+            
+            <div style="margin-top: 25px; text-align: right;">
+                <a href="{{ url_for('dashboard') }}" class="btn-terminal btn-danger monospace" style="text-decoration: none; font-size: 0.8rem;">RE-ATTEMPT CONNECTION</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

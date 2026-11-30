@@ -1,0 +1,128 @@
+Generate otp scam data · PY
+"""
+STEP 1: Generate synthetic OTP/SMS Scam dataset
+"""
+import pandas as pd
+import random
+
+random.seed(42)
+
+# --- Legit messages (real banks/services send these) ---
+legit_templates = [
+    "Your OTP for transaction of Rs.{amt} is {otp}. Valid for 10 minutes. Do not share with anyone.",
+    "Dear customer, your account balance is Rs.{amt}. For details visit nearest branch.",
+    "Your order #{oid} has been shipped and will arrive by {day}.",
+    "Rs.{amt} credited to your account ending {last4}. Avl bal Rs.{amt2}.",
+    "Your {otp} is the OTP for login to your account. Valid 5 mins. Do not share this OTP with anyone including bank staff.",
+    "Thank you for shopping with us. Your invoice for Rs.{amt} has been generated.",
+    "Your electricity bill of Rs.{amt} is due on {day}. Pay via official app to avoid late fee.",
+    "Appointment confirmed for {day} at 10 AM. Please carry your ID proof.",
+]
+
+# --- Scam messages (classic OTP/phishing scam patterns) ---
+scam_templates = [
+    "URGENT! Your account will be BLOCKED in 2 hours. Share OTP {otp} now to verify and avoid suspension.",
+    "Congratulations! You have WON Rs.{amt},000 lottery! Share your OTP {otp} to claim prize immediately.",
+    "Dear user, your KYC is incomplete. Click link and share OTP {otp} to avoid account closure today.",
+    "Bank Alert: Suspicious login detected. Call this number NOW and share OTP {otp} to secure your account.",
+    "Your card is temporarily locked. Reply with OTP {otp} within 10 min or lose access permanently.",
+    "FREE recharge of Rs.{amt} waiting for you! Just share the OTP {otp} sent to your number to claim.",
+    "Last warning: verify your PAN card by sharing OTP {otp} or your account gets frozen tomorrow.",
+    "Refund of Rs.{amt} pending. Share OTP {otp} to receive instant refund in your wallet.",
+    "Your SIM will be deactivated in 1 hour. Share OTP {otp} immediately to prevent deactivation.",
+    "Job offer! Selected candidate. Share OTP {otp} to confirm your Rs.{amt} joining bonus.",
+]
+
+def fill(t):
+    return t.format(
+        amt=random.randint(500, 50000),
+        amt2=random.randint(1000, 90000),
+        otp=random.randint(100000, 999999),
+        oid=random.randint(10000, 99999),
+        last4=random.randint(1000, 9999),
+        day=random.choice(["Monday", "Tuesday", "25th July", "tomorrow", "3rd Aug"])
+    )
+
+N = 800
+legit_msgs = [fill(random.choice(legit_templates)) for _ in range(N)]
+scam_msgs = [fill(random.choice(scam_templates)) for _ in range(N)]
+
+df = pd.DataFrame({
+    "message": legit_msgs + scam_msgs,
+    "label": [0]*N + [1]*N   # 0 = legit, 1 = scam
+})
+df = df.sample(frac=1, random_state=42).reset_index(drop=True)
+
+df.to_csv("/home/claude/fraud_detector/data/otp_scam_synthetic.csv", index=False)
+print(f"Dataset saved: {df.shape[0]} rows")
+print(df.head(6))
+
+Train otp scam · PY
+"""
+STEP 2: Train OTP/SMS Scam Detector (pure text classification, no URL features needed)
+"""
+import pandas as pd
+import joblib
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import classification_report
+
+df = pd.read_csv("/home/claude/fraud_detector/data/otp_scam_synthetic.csv")
+
+X = df["message"]
+y = df["label"]
+
+X_train, X_test, y_train, y_test = train_test_split(
+    X, y, test_size=0.2, random_state=42, stratify=y
+)
+
+# Word-level TF-IDF (unigrams + bigrams captures phrases like "share OTP")
+vectorizer = TfidfVectorizer(ngram_range=(1, 2), max_features=1000, stop_words="english")
+X_train_vec = vectorizer.fit_transform(X_train)
+X_test_vec = vectorizer.transform(X_test)
+
+model = LogisticRegression(max_iter=1000, class_weight="balanced")
+model.fit(X_train_vec, y_train)
+
+y_pred = model.predict(X_test_vec)
+print("=== Classification Report ===")
+print(classification_report(y_test, y_pred, target_names=["Legit", "Scam"]))
+
+# Show top scam-indicating words (interpretability - nice for the dashboard "reasons" field)
+feature_names = vectorizer.get_feature_names_out()
+coefs = model.coef_[0]
+top_scam_words = sorted(zip(coefs, feature_names), reverse=True)[:10]
+print("\nTop words that indicate SCAM:")
+for coef, word in top_scam_words:
+    print(f"  {word}: {coef:.2f}")
+
+joblib.dump(model, "/home/claude/fraud_detector/models/otp_scam_model.joblib")
+joblib.dump(vectorizer, "/home/claude/fraud_detector/models/otp_scam_vectorizer.joblib")
+print("\n✅ Model and vectorizer saved")
+
+Predict otp scam · PY
+"""
+STEP 3: Test on brand-new messages
+"""
+import joblib
+
+model = joblib.load("/home/claude/fraud_detector/models/otp_scam_model.joblib")
+vectorizer = joblib.load("/home/claude/fraud_detector/models/otp_scam_vectorizer.joblib")
+
+def predict_message(msg):
+    X = vectorizer.transform([msg])
+    pred = model.predict(X)[0]
+    proba = model.predict_proba(X)[0][1]
+    verdict = "SCAM 🔴" if pred == 1 else "LEGIT 🟢"
+    print(f'"{msg}"\n  -> {verdict}  (confidence: {proba:.1%})\n')
+
+test_messages = [
+    "Your OTP for login is 482910. Valid for 5 minutes. Do not share with anyone.",
+    "URGENT: Your bank account will be blocked! Share OTP 738291 immediately to avoid suspension.",
+    "Your Amazon order has been delivered. Rate your experience.",
+    "Congratulations! You won Rs.50000. Share your OTP now to claim before it expires!",
+]
+
+for m in test_messages:
+    predict_message(m)

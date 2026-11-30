@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Scoreboard{% endblock %}
+
+{% block content %}
+<!-- Frozen Warning Banner -->
+{% if frozen %}
+<div class="alert alert-warning monospace" style="margin-bottom: 25px; padding: 15px 20px;">
+    &gt; [ WARNING: SCOREBOARD_FROZEN ]<br>
+    The scoreboard is currently frozen. Standings will remain locked until the final results are announced by the organizers. Teams can continue solving challenges and gaining points in the background.
+</div>
+{% endif %}
+
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="glow-title">[ SCOREBOARD_STANDINGS ]</h2>
+        <div class="status-indicator">
+            <span class="status-dot active"></span>
+            <span class="monospace text-muted" style="font-size:0.75rem;">LIVE STANDINGS</span>
+        </div>
+    </div>
+
+    {% if teams %}
+    <div class="table-container">
+        <table class="terminal-table">
+            <thead>
+                <tr>
+                    <th style="width: 80px; text-align: center;">RANK</th>
+                    <th>TEAM DESIGNATION</th>
+                    <th>XP LEVEL</th>
+                    <th style="text-align: center;">SOLVED</th>
+                    <th style="text-align: right; width: 150px;">TOTAL POINTS</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for t in teams %}
+                <tr class="{% if current_team_id == t._id|string %}highlight-team{% endif %}">
+                    <!-- Rank Treats -->
+                    <td style="text-align: center;">
+                        <span class="rank-badge rank-{{ loop.index }}">
+                            {% if loop.index == 1 %}
+                            🥇 1
+                            {% elif loop.index == 2 %}
+                            🥈 2
+                            {% elif loop.index == 3 %}
+                            🥉 3
+                            {% else %}
+                            {{ loop.index }}
+                            {% endif %}
+                        </span>
+                    </td>
+                    
+                    <td class="monospace" style="font-weight: 600;">
+                        {{ t.team_name }}
+                        {% if current_team_id == t._id|string %}
+                        <span style="color: var(--accent); font-size:0.75rem; margin-left: 5px;">(YOU)</span>
+                        {% endif %}
+                    </td>
+                    
+                    <td>
+                        <span class="badge badge-default monospace" style="font-size: 0.7rem;">{{ t.experience_level }}</span>
+                    </td>
+                    
+                    <td class="monospace" style="text-align: center; color: var(--accent-secondary);">
+                        {{ t.solved_challenges|length }}
+                    </td>
+                    
+                    <td class="monospace" style="text-align: right; font-weight: 700; color: var(--accent-warning); font-size: 1.05rem;">
+                        {{ t.points }} PTS
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="monospace text-muted" style="text-align: center; padding: 50px 0;">
+        &gt; NO REGISTERED TEAMS DETECTED. SCOREBOARD VACANT.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

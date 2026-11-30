@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Cyber Bureau Investigator{% endblock %} — CTF Portal</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body>
+    <!-- Matrix Rain Canvas Background -->
+    <canvas id="matrix-canvas"></canvas>
+    
+    <!-- Grid overlay backdrop -->
+    <div class="grid-overlay"></div>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="nav-container">
+            <a href="{{ url_for('dashboard') }}" class="logo-text glow-title">root@cbi:~$</a>
+            
+            {% if session.get('team_id') %}
+            <nav class="nav-links">
+                <a href="{{ url_for('dashboard') }}" class="{% if request.path == url_for('dashboard') %}active{% endif %}">Dashboard</a>
+                <a href="{{ url_for('challenges.list_challenges') }}" class="{% if request.path == url_for('challenges.list_challenges') %}active{% endif %}">Challenges</a>
+                <a href="{{ url_for('scoreboard') }}" class="{% if request.path == url_for('scoreboard') %}active{% endif %}">Scoreboard</a>
+                <a href="{{ url_for('tools') }}" class="{% if request.path == url_for('tools') %}active{% endif %}">Tools</a>
+            </nav>
+            
+            <div class="nav-right">
+                <!-- Live Event Timer -->
+                {% block timer %}
+                {% if end_time_str is defined and end_time_str %}
+                <div id="countdown-timer" class="timer-badge" data-target="{{ end_time_str }}">CD: --H --M --S</div>
+                {% endif %}
+                {% endblock %}
+                
+                <!-- Profile Action Menu -->
+                <div class="profile-dropdown-container">
+                    <button class="profile-btn" id="profile-dropdown-btn">
+                        :: {{ session.get('team_name', 'TEAM') }}
+                    </button>
+                    <div class="dropdown-menu">
+                        <a href="{{ url_for('profile') }}">Profile Settings</a>
+                        <a href="{{ url_for('auth.logout') }}" style="border-top: 1px solid rgba(125,138,158,0.1); color: var(--accent-danger);">Logout</a>
+                    </div>
+                </div>
+            </div>
+            {% else %}
+            <div class="nav-right">
+                <a href="{{ url_for('auth.login') }}" class="btn-terminal monospace" style="padding: 6px 12px; font-size: 0.8rem; text-decoration: none;">Login</a>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="container fade-slide-up">
+        <!-- Flash messages notifier -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="flash-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} monospace" role="alert">
+                            &gt; {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Vanilla Javascript bundle -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBI Admin — Secure Gate</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="crt-container admin-theme">
+    <!-- Matrix background -->
+    <canvas id="matrix-canvas"></canvas>
+
+    <!-- Overlay filters -->
+    <div class="grid-overlay"></div>
+    <div class="crt-scanline crt-flicker"></div>
+    <div class="crt-vignette"></div>
+
+    <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; z-index: 10; position: relative;">
+        <div class="panel fade-slide-up" style="max-width: 450px; width: 100%; box-shadow: 0 0 30px rgba(255, 182, 39, 0.05); padding: 40px; border-color: var(--accent);">
+            <div style="text-align: center; margin-bottom: 35px;">
+                <h2 class="glow-title typewriter-text" data-text="SYSTEM_ROOT_LOGIN" style="font-size: 1.4rem; margin-bottom: 8px; color: var(--accent); visibility: hidden;">SYSTEM_ROOT_LOGIN</h2>
+                <p class="monospace" style="color: var(--accent-secondary); font-size: 0.8rem; letter-spacing: 0.5px;">ADMINISTRATIVE CONSOLE ENTRY</p>
+            </div>
+
+            <!-- Flashed Alerts -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div style="margin-bottom: 25px;">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category }} monospace" style="padding: 10px 14px; font-size: 0.8rem; margin-bottom: 8px;">
+                                &gt; {{ message }}
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <form action="{{ url_for('auth.admin_login') }}" method="POST">
+                <div class="form-group">
+                    <label for="username" class="form-label" style="color: var(--accent);">ADMIN_ID</label>
+                    <input type="text" id="username" name="username" class="terminal-input" placeholder="Root identifier..." autocomplete="off" required>
+                </div>
+
+                <div class="form-group" style="margin-bottom: 30px;">
+                    <label for="password" class="form-label" style="color: var(--accent);">ROOT_PASSCODE</label>
+                    <input type="password" id="password" name="password" class="terminal-input" placeholder="••••••••" required>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 15px;">
+                    <button type="submit" class="btn-terminal monospace" style="width: 100%;">ACCESS KERNEL</button>
+                    <div style="text-align: center; margin-top: 10px;">
+                        <a href="{{ url_for('auth.login') }}" class="monospace" style="font-size: 0.8rem; color: var(--text-muted); text-decoration: none;">&lt; RETURN TO STUDENT SHELL</a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Main scripts -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

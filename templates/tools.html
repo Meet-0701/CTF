@@ -1,0 +1,697 @@
+{% extends 'base.html' %}
+
+{% block title %}CTF Investigation Tools{% endblock %}
+
+{% block content %}
+<!-- ═══════════════════════════════════════════════════════════ HEADER -->
+<div class="panel" style="margin-bottom: 30px;">
+    <div class="panel-header" style="margin-bottom: 0; border-bottom: none;">
+        <h2 class="glow-title">[ INVESTIGATION_TOOLKIT ]</h2>
+        <p class="monospace text-muted" style="font-size: 0.8rem;">
+            LIVE BROWSER TOOLS &bull; FILE ANALYSIS &bull; CRYPTO WORKBENCH
+        </p>
+    </div>
+</div>
+
+<!-- Section tabs nav -->
+<div class="filter-container" style="margin-bottom: 30px;">
+    <div class="filter-pills">
+        <button class="pill active" data-section="sec-cyberchef">CRYPTO WORKBENCH</button>
+        <button class="pill" data-section="sec-quicktools">QUICK TOOLS</button>
+        <button class="pill" data-section="sec-filetools">FILE ANALYSIS</button>
+        <button class="pill" data-section="sec-reference">REFERENCE</button>
+    </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════ SECTION 1: CYBERCHEF -->
+<div id="sec-cyberchef" class="tool-section">
+    <div class="panel" style="margin-bottom: 20px;">
+        <div class="panel-header">
+            <h3 class="glow-title" style="font-size: 1rem;">CRYPTO &amp; ENCODING WORKBENCH</h3>
+            <span class="badge badge-web monospace" style="font-size: 0.7rem;">LIVE TOOL — RUNS IN BROWSER</span>
+        </div>
+        <p class="monospace text-muted" style="font-size: 0.82rem; margin-bottom: 15px;">
+            Full CyberChef — Base64, ROT13, Hex, hashing, compression, ciphers, and 300+ more operations. 
+            Runs entirely in your browser — nothing is sent to any server.
+        </p>
+        <iframe
+            src="https://gchq.github.io/CyberChef/"
+            width="100%"
+            height="700"
+            style="border: 1px solid rgba(0,255,178,0.2); border-radius: 4px; background: #070b12; display:block;"
+            title="CyberChef — Cyber Swiss Army Knife"
+            loading="lazy">
+        </iframe>
+    </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════ SECTION 2: QUICK JS TOOLS -->
+<div id="sec-quicktools" class="tool-section" style="display:none;">
+    <div class="panel" style="margin-bottom: 20px;">
+        <div class="panel-header">
+            <h3 class="glow-title" style="font-size: 1rem;">QUICK TOOLS</h3>
+            <span class="badge badge-default monospace" style="font-size: 0.7rem;">NO UPLOAD — RUNS INSTANTLY IN-PAGE</span>
+        </div>
+    </div>
+
+    <div class="grid-cols-2" style="gap: 20px;">
+
+        <!-- Base64 Widget -->
+        <div class="panel" style="padding: 20px;">
+            <h4 class="monospace" style="color: var(--accent); margin-bottom: 12px; font-size: 0.9rem;">BASE64 ENCODE / DECODE</h4>
+            <textarea id="b64-input" class="terminal-textarea" rows="3" placeholder="Enter text here..." style="margin-bottom: 10px; font-size: 0.85rem;"></textarea>
+            <div style="display:flex; gap:8px; margin-bottom: 10px;">
+                <button class="btn-terminal monospace" style="font-size:0.8rem; padding:6px 12px;" onclick="b64Encode()">ENCODE</button>
+                <button class="btn-terminal monospace" style="font-size:0.8rem; padding:6px 12px;" onclick="b64Decode()">DECODE</button>
+            </div>
+            <div style="position:relative;">
+                <textarea id="b64-output" class="terminal-textarea" rows="3" readonly placeholder="Result..." style="font-size: 0.85rem; color: var(--accent);"></textarea>
+                <button onclick="copyText('b64-output')" class="btn-terminal monospace" style="position:absolute;top:6px;right:6px;font-size:0.7rem;padding:3px 8px;">COPY</button>
+            </div>
+            <div id="b64-error" class="alert alert-danger" style="display:none; margin-top:8px; padding:6px 10px; font-size:0.8rem;"></div>
+        </div>
+
+        <!-- ROT13 / Caesar Widget -->
+        <div class="panel" style="padding: 20px;">
+            <h4 class="monospace" style="color: var(--accent); margin-bottom: 12px; font-size: 0.9rem;">ROT13 / CAESAR CIPHER</h4>
+            <textarea id="rot-input" class="terminal-textarea" rows="3" placeholder="Enter text to shift..." oninput="rotLive()" style="margin-bottom: 10px; font-size: 0.85rem;"></textarea>
+            <div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
+                <span class="monospace text-muted" style="font-size:0.8rem;">SHIFT:</span>
+                <input type="range" id="rot-shift" min="1" max="25" value="13" oninput="rotLive()" style="flex:1; accent-color: var(--accent);">
+                <span id="rot-shift-val" class="monospace" style="color:var(--accent-warning); min-width:25px; text-align:right; font-size:0.9rem;">13</span>
+            </div>
+            <div style="position:relative; margin-bottom:8px;">
+                <textarea id="rot-output" class="terminal-textarea" rows="2" readonly style="font-size: 0.85rem; color: var(--accent);"></textarea>
+                <button onclick="copyText('rot-output')" class="btn-terminal monospace" style="position:absolute;top:6px;right:6px;font-size:0.7rem;padding:3px 8px;">COPY</button>
+            </div>
+            <button class="btn-terminal monospace" style="font-size:0.8rem; padding:6px 12px; width:100%; margin-bottom:8px;" onclick="rotBruteForce()">BRUTE FORCE ALL 25 SHIFTS</button>
+            <div id="rot-brute" class="monospace" style="max-height:160px; overflow-y:auto; font-size:0.75rem; background:rgba(7,11,18,0.6); border:1px solid var(--border-color); padding:8px; display:none; line-height:1.7;"></div>
+        </div>
+
+        <!-- Hash Generator -->
+        <div class="panel" style="padding: 20px;">
+            <h4 class="monospace" style="color: var(--accent); margin-bottom: 12px; font-size: 0.9rem;">HASH GENERATOR</h4>
+            <input type="text" id="hash-input" class="terminal-input" placeholder="Type to generate hashes..." oninput="generateHashes()" style="margin-bottom: 12px;">
+            <div class="monospace" style="font-size: 0.78rem; line-height: 2;">
+                <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-color); padding-bottom:4px; margin-bottom:4px;">
+                    <span class="text-muted">MD5</span>
+                    <span id="hash-md5" style="color:var(--accent-warning); word-break:break-all; text-align:right; max-width:80%;">—</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; border-bottom:1px solid var(--border-color); padding-bottom:4px; margin-bottom:4px;">
+                    <span class="text-muted">SHA-1</span>
+                    <span id="hash-sha1" style="color:var(--accent-warning); word-break:break-all; text-align:right; max-width:80%;">—</span>
+                </div>
+                <div style="display:flex; justify-content:space-between;">
+                    <span class="text-muted">SHA-256</span>
+                    <span id="hash-sha256" style="color:var(--accent-warning); word-break:break-all; text-align:right; max-width:80%;">—</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- URL Encoder/Decoder -->
+        <div class="panel" style="padding: 20px;">
+            <h4 class="monospace" style="color: var(--accent); margin-bottom: 12px; font-size: 0.9rem;">URL ENCODE / DECODE</h4>
+            <textarea id="url-input" class="terminal-textarea" rows="3" placeholder="Enter URL or URL-encoded string..." style="margin-bottom: 10px; font-size: 0.85rem;"></textarea>
+            <div style="display:flex; gap:8px; margin-bottom: 10px;">
+                <button class="btn-terminal monospace" style="font-size:0.8rem; padding:6px 12px;" onclick="urlEncode()">ENCODE</button>
+                <button class="btn-terminal monospace" style="font-size:0.8rem; padding:6px 12px;" onclick="urlDecode()">DECODE</button>
+            </div>
+            <div style="position:relative;">
+                <textarea id="url-output" class="terminal-textarea" rows="3" readonly placeholder="Result..." style="font-size: 0.85rem; color: var(--accent);"></textarea>
+                <button onclick="copyText('url-output')" class="btn-terminal monospace" style="position:absolute;top:6px;right:6px;font-size:0.7rem;padding:3px 8px;">COPY</button>
+            </div>
+        </div>
+
+        <!-- Hex <-> Text -->
+        <div class="panel" style="padding: 20px; grid-column: 1 / -1;">
+            <h4 class="monospace" style="color: var(--accent); margin-bottom: 12px; font-size: 0.9rem;">HEX &#8596; TEXT CONVERTER</h4>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px;">
+                <div>
+                    <label class="form-label" style="font-size:0.75rem;">PLAIN TEXT</label>
+                    <textarea id="hex-text" class="terminal-textarea" rows="4" placeholder="Enter text..." oninput="textToHex()" style="font-size:0.85rem;"></textarea>
+                </div>
+                <div>
+                    <label class="form-label" style="font-size:0.75rem;">HEX STRING</label>
+                    <div style="position:relative;">
+                        <textarea id="hex-hex" class="terminal-textarea" rows="4" placeholder="Or paste hex here..." oninput="hexToText()" style="font-size:0.85rem; color:var(--accent);"></textarea>
+                        <button onclick="copyText('hex-hex')" class="btn-terminal monospace" style="position:absolute;top:6px;right:6px;font-size:0.7rem;padding:3px 8px;">COPY</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div><!-- /grid -->
+</div><!-- /sec-quicktools -->
+
+
+<!-- ═══════════════════════════════════════════════ SECTION 3: FILE ANALYSIS -->
+<div id="sec-filetools" class="tool-section" style="display:none;">
+    <div class="panel" style="margin-bottom: 20px;">
+        <div class="panel-header">
+            <h3 class="glow-title" style="font-size: 1rem;">FILE ANALYSIS TOOLS</h3>
+            <span class="badge badge-forensics monospace" style="font-size: 0.7rem;">UPLOAD → SERVER PROCESSES → RESULTS SHOWN</span>
+        </div>
+        <p class="monospace text-muted" style="font-size: 0.82rem;">
+            Files are processed in memory server-side and immediately discarded — nothing is stored permanently.
+            Max file size: <strong style="color:var(--accent-warning);">10 MB</strong>.
+        </p>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr; gap: 24px;">
+
+        <!-- ── 3A: Metadata Viewer ── -->
+        <div class="panel" style="padding: 24px;" id="card-metadata">
+            <div style="display:flex; align-items:flex-start; gap:15px; margin-bottom:16px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:200px;">
+                    <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                        <span class="badge badge-forensics monospace" style="font-size:0.7rem;">FORENSICS</span>
+                        <span class="monospace text-muted" style="font-size:0.7rem; border:1px dashed var(--border-color); padding:2px 6px;">BACKEND-POWERED</span>
+                    </div>
+                    <h4 class="monospace" style="color:var(--accent); font-size:1rem; margin-bottom:6px;">METADATA VIEWER</h4>
+                    <p class="text-muted monospace" style="font-size:0.8rem; line-height:1.5;">
+                        Extracts hidden EXIF/IPTC metadata from image files — equivalent to the <code>exiftool</code> command.
+                        Reveals camera info, GPS coordinates, timestamps, and comment fields.
+                    </p>
+                </div>
+            </div>
+            <div id="drop-metadata" class="drop-zone" onclick="document.getElementById('file-metadata').click()" ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event,'file-metadata','drop-metadata')">
+                <div class="drop-icon">&#128269;</div>
+                <p class="monospace" style="font-size:0.85rem;">Drag &amp; drop an image file here, or click to browse</p>
+                <p class="text-muted monospace" style="font-size:0.75rem;">JPG / PNG / TIFF / WEBP</p>
+            </div>
+            <input type="file" id="file-metadata" accept="image/*" style="display:none;" onchange="runMetadataScan()">
+            <div id="result-metadata" class="tool-result" style="display:none;"></div>
+        </div>
+
+        <!-- ── 3B: File Signature Scanner ── -->
+        <div class="panel" style="padding: 24px;" id="card-filescan">
+            <div style="display:flex; align-items:flex-start; gap:15px; margin-bottom:16px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:200px;">
+                    <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                        <span class="badge badge-steganography monospace" style="font-size:0.7rem;">STEGANOGRAPHY</span>
+                        <span class="monospace text-muted" style="font-size:0.7rem; border:1px dashed var(--border-color); padding:2px 6px;">BACKEND-POWERED</span>
+                    </div>
+                    <h4 class="monospace" style="color:var(--accent); font-size:1rem; margin-bottom:6px;">EMBEDDED FILE SCANNER</h4>
+                    <p class="text-muted monospace" style="font-size:0.8rem; line-height:1.5;">
+                        Scans any file for known magic-byte signatures at every byte offset — equivalent to the <code>binwalk</code> command.
+                        Detects JPEG, PNG, ZIP, PDF, GIF, RAR files hidden inside other files.
+                    </p>
+                </div>
+            </div>
+            <div id="drop-filescan" class="drop-zone" onclick="document.getElementById('file-filescan').click()" ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event,'file-filescan','drop-filescan')">
+                <div class="drop-icon">&#128268;</div>
+                <p class="monospace" style="font-size:0.85rem;">Drag &amp; drop any file here, or click to browse</p>
+                <p class="text-muted monospace" style="font-size:0.75rem;">Any file type accepted</p>
+            </div>
+            <input type="file" id="file-filescan" style="display:none;" onchange="runFileScan()">
+            <div id="result-filescan" class="tool-result" style="display:none;"></div>
+        </div>
+
+        <!-- ── 3C: Strings Extractor ── -->
+        <div class="panel" style="padding: 24px;" id="card-strings">
+            <div style="display:flex; align-items:flex-start; gap:15px; margin-bottom:16px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:200px;">
+                    <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                        <span class="badge badge-reverse monospace" style="font-size:0.7rem;">REVERSE ENG</span>
+                        <span class="monospace text-muted" style="font-size:0.7rem; border:1px dashed var(--border-color); padding:2px 6px;">BACKEND-POWERED</span>
+                    </div>
+                    <h4 class="monospace" style="color:var(--accent); font-size:1rem; margin-bottom:6px;">STRINGS EXTRACTOR</h4>
+                    <p class="text-muted monospace" style="font-size:0.8rem; line-height:1.5;">
+                        Extracts all human-readable ASCII sequences (≥4 chars) from any binary file — equivalent to the Linux <code>strings</code> command.
+                        Use the filter box to search results in real-time.
+                    </p>
+                </div>
+            </div>
+            <div id="drop-strings" class="drop-zone" onclick="document.getElementById('file-strings').click()" ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event,'file-strings','drop-strings')">
+                <div class="drop-icon">&#128220;</div>
+                <p class="monospace" style="font-size:0.85rem;">Drag &amp; drop a binary file here, or click to browse</p>
+                <p class="text-muted monospace" style="font-size:0.75rem;">.exe, .bin, .out, or any binary</p>
+            </div>
+            <input type="file" id="file-strings" style="display:none;" onchange="runStrings()">
+            <div id="result-strings" class="tool-result" style="display:none;"></div>
+        </div>
+
+        <!-- ── 3D: PCAP Viewer ── -->
+        <div class="panel" style="padding: 24px;" id="card-pcap">
+            <div style="display:flex; align-items:flex-start; gap:15px; margin-bottom:16px; flex-wrap:wrap;">
+                <div style="flex:1; min-width:200px;">
+                    <div style="display:flex; gap:8px; align-items:center; margin-bottom:8px;">
+                        <span class="badge badge-default monospace" style="font-size:0.7rem;">NETWORKS</span>
+                        <span class="monospace text-muted" style="font-size:0.7rem; border:1px dashed var(--border-color); padding:2px 6px;">BACKEND-POWERED</span>
+                    </div>
+                    <h4 class="monospace" style="color:var(--accent); font-size:1rem; margin-bottom:6px;">PCAP / NETWORK TRAFFIC VIEWER</h4>
+                    <p class="text-muted monospace" style="font-size:0.8rem; line-height:1.5;">
+                        Parses .pcap files and extracts HTTP conversations — equivalent to Wireshark's "Follow HTTP Stream".
+                        Groups packets by connection pair so traffic reads as a coherent exchange.
+                    </p>
+                </div>
+            </div>
+            <div id="drop-pcap" class="drop-zone" onclick="document.getElementById('file-pcap').click()" ondragover="dzOver(event)" ondragleave="dzLeave(event)" ondrop="dzDrop(event,'file-pcap','drop-pcap')">
+                <div class="drop-icon">&#128225;</div>
+                <p class="monospace" style="font-size:0.85rem;">Drag &amp; drop a .pcap file here, or click to browse</p>
+                <p class="text-muted monospace" style="font-size:0.75rem;">.pcap / .pcapng</p>
+            </div>
+            <input type="file" id="file-pcap" accept=".pcap,.pcapng" style="display:none;" onchange="runPcap()">
+            <div id="result-pcap" class="tool-result" style="display:none;"></div>
+        </div>
+
+    </div><!-- /grid file tools -->
+</div><!-- /sec-filetools -->
+
+
+<!-- ═══════════════════════════════════════════════ SECTION 4: REFERENCE -->
+<div id="sec-reference" class="tool-section" style="display:none;">
+    <div class="panel" style="margin-bottom: 20px;">
+        <div class="panel-header">
+            <h3 class="glow-title" style="font-size: 1rem;">TOOL REFERENCE &amp; DOWNLOADS</h3>
+            <span class="badge badge-default monospace" style="font-size: 0.7rem;">EXTERNAL TOOLS — REQUIRE LOCAL INSTALL</span>
+        </div>
+        <p class="monospace text-muted" style="font-size: 0.82rem;">
+            These tools require operating-system-level access and cannot run inside a browser sandbox.
+            Use the in-browser equivalents in the FILE ANALYSIS tab for CTF challenges.
+        </p>
+    </div>
+    <div class="grid-cols-3" style="margin-bottom: 40px;">
+        <div class="tool-card">
+            <div>
+                <span class="badge badge-web" style="margin-bottom: 10px;">WEB PENETRATION</span>
+                <h3 class="tool-name">Burp Suite Community</h3>
+                <p class="tool-desc">Intercepting proxy for web app security testing. View and modify raw HTTP traffic.</p>
+            </div>
+            <a href="https://portswigger.net/burp/communitydownload" target="_blank" class="btn-terminal monospace" style="text-align:center; text-decoration:none; font-size:0.8rem; padding:8px 16px;">DOWNLOAD</a>
+        </div>
+        <div class="tool-card">
+            <div>
+                <span class="badge badge-default" style="margin-bottom: 10px;">NETWORKS</span>
+                <h3 class="tool-name">Wireshark</h3>
+                <p class="tool-desc">Full-featured network protocol analyzer with GUI. For live capture and advanced PCAP analysis.</p>
+            </div>
+            <a href="https://www.wireshark.org/" target="_blank" class="btn-terminal monospace" style="text-align:center; text-decoration:none; font-size:0.8rem; padding:8px 16px;">DOWNLOAD</a>
+        </div>
+        <div class="tool-card">
+            <div>
+                <span class="badge badge-forensics" style="margin-bottom: 10px;">FORENSICS</span>
+                <h3 class="tool-name">exiftool</h3>
+                <p class="tool-desc">Platform-independent CLI for reading and writing metadata in all common image formats.</p>
+            </div>
+            <a href="https://exiftool.org/" target="_blank" class="btn-terminal monospace" style="text-align:center; text-decoration:none; font-size:0.8rem; padding:8px 16px;">DOWNLOAD</a>
+        </div>
+        <div class="tool-card">
+            <div>
+                <span class="badge badge-steganography" style="margin-bottom: 10px;">STEGANOGRAPHY</span>
+                <h3 class="tool-name">binwalk</h3>
+                <p class="tool-desc">Firmware analysis and embedded file extraction tool. Scans any binary for hidden data.</p>
+            </div>
+            <a href="https://github.com/ReFirmLabs/binwalk" target="_blank" class="btn-terminal monospace" style="text-align:center; text-decoration:none; font-size:0.8rem; padding:8px 16px;">GITHUB</a>
+        </div>
+        <div class="tool-card">
+            <div>
+                <span class="badge badge-reverse" style="margin-bottom: 10px;">REVERSE ENG</span>
+                <h3 class="tool-name">strings command</h3>
+                <p class="tool-desc">Extracts printable strings from binary files. Usage:<br>
+                    <code class="monospace" style="color:var(--accent-secondary); display:block; padding:6px; background:#121824; margin-top:5px;">strings binary | grep flag</code>
+                </p>
+            </div>
+            <div class="badge badge-default monospace" style="text-align:center; border-style:dashed; padding:8px;">NATIVE TERMINAL CMD</div>
+        </div>
+        <div class="tool-card">
+            <div>
+                <span class="badge badge-web" style="margin-bottom: 10px;">WEB DEV</span>
+                <h3 class="tool-name">Browser DevTools</h3>
+                <p class="tool-desc">Built-in browser console. Press <strong class="monospace" style="color:var(--accent-warning);">F12</strong>. Inspect elements, cookies, storage, network requests.</p>
+            </div>
+            <div class="badge badge-default monospace" style="text-align:center; border-style:dashed; padding:8px;">NATIVE IN BROWSER</div>
+        </div>
+    </div>
+</div><!-- /sec-reference -->
+
+
+<!-- ═══════════════════════════════════ EXTRA STYLES FOR THIS PAGE ONLY -->
+<style>
+.drop-zone {
+    border: 2px dashed rgba(0, 255, 178, 0.3);
+    border-radius: 6px;
+    padding: 30px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: rgba(0, 255, 178, 0.02);
+    margin-bottom: 16px;
+}
+.drop-zone:hover, .drop-zone.drag-over {
+    border-color: var(--accent);
+    background: rgba(0, 255, 178, 0.06);
+}
+.drop-icon { font-size: 2rem; margin-bottom: 10px; opacity: 0.7; }
+.tool-result { margin-top: 16px; }
+.result-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; font-family: 'JetBrains Mono', monospace; }
+.result-table th { background: rgba(0,255,178,0.07); color: var(--accent); padding: 8px 12px; text-align:left; border-bottom: 1px solid var(--border-color); }
+.result-table td { padding: 7px 12px; border-bottom: 1px solid rgba(125,138,158,0.08); word-break: break-all; color: var(--text); vertical-align: top; }
+.result-table td:first-child { color: var(--text-muted); white-space: nowrap; }
+.result-table tr:last-child td { border-bottom: none; }
+.spinner { display: inline-block; width: 18px; height: 18px; border: 2px solid rgba(0,255,178,0.2); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: middle; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.stream-card { border: 1px solid var(--border-color); border-radius: 4px; margin-bottom: 12px; overflow: hidden; }
+.stream-header { background: rgba(0,255,178,0.05); padding: 10px 14px; cursor: pointer; display:flex; justify-content:space-between; align-items:center; }
+.stream-header:hover { background: rgba(0,255,178,0.1); }
+.stream-body { display: none; padding: 14px; background: rgba(7,11,18,0.5); max-height: 350px; overflow-y: auto; }
+.stream-body.open { display: block; }
+.http-req { color: #7dd3fc; }
+.http-res { color: #86efac; }
+.strings-output { background: rgba(7,11,18,0.7); border: 1px solid var(--border-color); padding: 12px; max-height: 380px; overflow-y: auto; font-size: 0.8rem; font-family: monospace; line-height: 1.7; white-space: pre-wrap; }
+</style>
+
+
+<!-- ═══════════════════════════════════════════════ JAVASCRIPT -->
+<script>
+// ── Section tab switching ────────────────────────────────────────────────────
+document.querySelectorAll('.filter-pills .pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pills .pill').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        const target = btn.dataset.section;
+        document.querySelectorAll('.tool-section').forEach(s => s.style.display = 'none');
+        document.getElementById(target).style.display = 'block';
+    });
+});
+
+// ── Utility ──────────────────────────────────────────────────────────────────
+function copyText(id) {
+    const el = document.getElementById(id);
+    navigator.clipboard.writeText(el.value || el.innerText).then(() => {
+        const btn = el.parentElement.querySelector('button');
+        if (btn) { const old = btn.innerText; btn.innerText = 'COPIED!'; setTimeout(() => btn.innerText = old, 1400); }
+    });
+}
+
+// ── Base64 ───────────────────────────────────────────────────────────────────
+function b64Encode() {
+    const inp = document.getElementById('b64-input').value;
+    const err = document.getElementById('b64-error');
+    try { document.getElementById('b64-output').value = btoa(unescape(encodeURIComponent(inp))); err.style.display='none'; }
+    catch(e) { err.textContent = 'Encode error: ' + e.message; err.style.display='block'; }
+}
+function b64Decode() {
+    const inp = document.getElementById('b64-input').value.trim();
+    const err = document.getElementById('b64-error');
+    try { document.getElementById('b64-output').value = decodeURIComponent(escape(atob(inp))); err.style.display='none'; }
+    catch(e) { err.textContent = 'Decode error — not valid Base64.'; err.style.display='block'; }
+}
+
+// ── ROT13 / Caesar ───────────────────────────────────────────────────────────
+function caesarShift(text, shift) {
+    return text.replace(/[a-zA-Z]/g, c => {
+        const base = c >= 'a' ? 97 : 65;
+        return String.fromCharCode(((c.charCodeAt(0) - base + shift) % 26) + base);
+    });
+}
+function rotLive() {
+    const shift = parseInt(document.getElementById('rot-shift').value);
+    document.getElementById('rot-shift-val').innerText = shift;
+    const inp = document.getElementById('rot-input').value;
+    document.getElementById('rot-output').value = caesarShift(inp, shift);
+    document.getElementById('rot-brute').style.display = 'none';
+}
+function rotBruteForce() {
+    const inp = document.getElementById('rot-input').value;
+    const box = document.getElementById('rot-brute');
+    let html = '';
+    for (let s = 1; s <= 25; s++) {
+        html += `<span style="color:var(--text-muted);">ROT${String(s).padStart(2,'0')}:</span> ${caesarShift(inp, s)}\n`;
+    }
+    box.textContent = html; box.style.display = 'block';
+}
+
+// ── Hash Generator ───────────────────────────────────────────────────────────
+// Tiny self-contained MD5 (RFC 1321)
+function md5(str) {
+    function safeAdd(x, y) { const lsw=(x&0xffff)+(y&0xffff),msw=(x>>16)+(y>>16)+(lsw>>16); return (msw<<16)|(lsw&0xffff); }
+    function bitRotateLeft(num, cnt) { return (num<<cnt)|(num>>>(32-cnt)); }
+    function md5cmn(q,a,b,x,s,t){ return safeAdd(bitRotateLeft(safeAdd(safeAdd(a,q),safeAdd(x,t)),s),b); }
+    function md5ff(a,b,c,d,x,s,t){ return md5cmn((b&c)|((~b)&d),a,b,x,s,t); }
+    function md5gg(a,b,c,d,x,s,t){ return md5cmn((b&d)|(c&(~d)),a,b,x,s,t); }
+    function md5hh(a,b,c,d,x,s,t){ return md5cmn(b^c^d,a,b,x,s,t); }
+    function md5ii(a,b,c,d,x,s,t){ return md5cmn(c^(b|(~d)),a,b,x,s,t); }
+    function calc(x,len){
+        x[len>>5]|=0x80<<(len%32); x[(((len+64)>>>9)<<4)+14]=len;
+        let a=1732584193,b=-271733879,c=-1732584194,d=271733878;
+        for(let i=0;i<x.length;i+=16){
+            const [oa,ob,oc,od]=[a,b,c,d];
+            a=md5ff(a,b,c,d,x[i],7,-680876936); d=md5ff(d,a,b,c,x[i+1],12,-389564586); c=md5ff(c,d,a,b,x[i+2],17,606105819); b=md5ff(b,c,d,a,x[i+3],22,-1044525330);
+            a=md5ff(a,b,c,d,x[i+4],7,-176418897); d=md5ff(d,a,b,c,x[i+5],12,1200080426); c=md5ff(c,d,a,b,x[i+6],17,-1473231341); b=md5ff(b,c,d,a,x[i+7],22,-45705983);
+            a=md5ff(a,b,c,d,x[i+8],7,1770035416); d=md5ff(d,a,b,c,x[i+9],12,-1958414417); c=md5ff(c,d,a,b,x[i+10],17,-42063); b=md5ff(b,c,d,a,x[i+11],22,-1990404162);
+            a=md5ff(a,b,c,d,x[i+12],7,1804603682); d=md5ff(d,a,b,c,x[i+13],12,-40341101); c=md5ff(c,d,a,b,x[i+14],17,-1502002290); b=md5ff(b,c,d,a,x[i+15],22,1236535329);
+            a=md5gg(a,b,c,d,x[i+1],5,-165796510); d=md5gg(d,a,b,c,x[i+6],9,-1069501632); c=md5gg(c,d,a,b,x[i+11],14,643717713); b=md5gg(b,c,d,a,x[i],20,-373897302);
+            a=md5gg(a,b,c,d,x[i+5],5,-701558691); d=md5gg(d,a,b,c,x[i+10],9,38016083); c=md5gg(c,d,a,b,x[i+15],14,-660478335); b=md5gg(b,c,d,a,x[i+4],20,-405537848);
+            a=md5gg(a,b,c,d,x[i+9],5,568446438); d=md5gg(d,a,b,c,x[i+14],9,-1019803690); c=md5gg(c,d,a,b,x[i+3],14,-187363961); b=md5gg(b,c,d,a,x[i+8],20,1163531501);
+            a=md5gg(a,b,c,d,x[i+13],5,-1444681467); d=md5gg(d,a,b,c,x[i+2],9,-51403784); c=md5gg(c,d,a,b,x[i+7],14,1735328473); b=md5gg(b,c,d,a,x[i+12],20,-1926607734);
+            a=md5hh(a,b,c,d,x[i+5],4,-378558); d=md5hh(d,a,b,c,x[i+8],11,-2022574463); c=md5hh(c,d,a,b,x[i+11],16,1839030562); b=md5hh(b,c,d,a,x[i+14],23,-35309556);
+            a=md5hh(a,b,c,d,x[i+1],4,-1530992060); d=md5hh(d,a,b,c,x[i+4],11,1272893353); c=md5hh(c,d,a,b,x[i+7],16,-155497632); b=md5hh(b,c,d,a,x[i+10],23,-1094730640);
+            a=md5hh(a,b,c,d,x[i+13],4,681279174); d=md5hh(d,a,b,c,x[i],11,-358537222); c=md5hh(c,d,a,b,x[i+3],16,-722521979); b=md5hh(b,c,d,a,x[i+6],23,76029189);
+            a=md5hh(a,b,c,d,x[i+9],4,-640364487); d=md5hh(d,a,b,c,x[i+12],11,-421815835); c=md5hh(c,d,a,b,x[i+15],16,530742520); b=md5hh(b,c,d,a,x[i+2],23,-995338651);
+            a=md5ii(a,b,c,d,x[i],6,-198630844); d=md5ii(d,a,b,c,x[i+7],10,1126891415); c=md5ii(c,d,a,b,x[i+14],15,-1416354905); b=md5ii(b,c,d,a,x[i+5],21,-57434055);
+            a=md5ii(a,b,c,d,x[i+12],6,1700485571); d=md5ii(d,a,b,c,x[i+3],10,-1894986606); c=md5ii(c,d,a,b,x[i+10],15,-1051523); b=md5ii(b,c,d,a,x[i+1],21,-2054922799);
+            a=md5ii(a,b,c,d,x[i+8],6,1873313359); d=md5ii(d,a,b,c,x[i+15],10,-30611744); c=md5ii(c,d,a,b,x[i+6],15,-1560198380); b=md5ii(b,c,d,a,x[i+13],21,1309151649);
+            a=md5ii(a,b,c,d,x[i+4],6,-145523070); d=md5ii(d,a,b,c,x[i+11],10,-1120210379); c=md5ii(c,d,a,b,x[i+2],15,718787259); b=md5ii(b,c,d,a,x[i+9],21,-343485551);
+            a=safeAdd(a,oa); b=safeAdd(b,ob); c=safeAdd(c,oc); d=safeAdd(d,od);
+        }
+        return [a,b,c,d];
+    }
+    function str2binl(str){ const arr=[]; for(let i=0;i<str.length*8;i+=8) arr[i>>5]|=(str.charCodeAt(i/8)&0xff)<<(i%32); return arr; }
+    function binl2hex(binarray){ const hex='0123456789abcdef'; let str=''; for(let i=0;i<binarray.length*4;i++) str+=hex.charAt((binarray[i>>2]>>((i%4)*8+4))&0xf)+hex.charAt((binarray[i>>2]>>((i%4)*8))&0xf); return str; }
+    return binl2hex(calc(str2binl(str), str.length*8));
+}
+async function shaHash(algo, text) {
+    const encoded = new TextEncoder().encode(text);
+    const buf = await crypto.subtle.digest(algo, encoded);
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
+}
+async function generateHashes() {
+    const val = document.getElementById('hash-input').value;
+    if (!val) {
+        document.getElementById('hash-md5').innerText = '—';
+        document.getElementById('hash-sha1').innerText = '—';
+        document.getElementById('hash-sha256').innerText = '—';
+        return;
+    }
+    document.getElementById('hash-md5').innerText = md5(val);
+    document.getElementById('hash-sha1').innerText = await shaHash('SHA-1', val);
+    document.getElementById('hash-sha256').innerText = await shaHash('SHA-256', val);
+}
+
+// ── URL Encoder ──────────────────────────────────────────────────────────────
+function urlEncode() { document.getElementById('url-output').value = encodeURIComponent(document.getElementById('url-input').value); }
+function urlDecode() {
+    try { document.getElementById('url-output').value = decodeURIComponent(document.getElementById('url-input').value); }
+    catch(e) { document.getElementById('url-output').value = 'Error: invalid URL-encoded string.'; }
+}
+
+// ── Hex ↔ Text ────────────────────────────────────────────────────────────────
+function textToHex() {
+    const t = document.getElementById('hex-text').value;
+    document.getElementById('hex-hex').value = Array.from(t).map(c => c.charCodeAt(0).toString(16).padStart(2,'0')).join(' ');
+}
+function hexToText() {
+    const h = document.getElementById('hex-hex').value.trim();
+    try { document.getElementById('hex-text').value = h.split(/\s+/).map(b => String.fromCharCode(parseInt(b,16))).join(''); }
+    catch(e) { document.getElementById('hex-text').value = 'Error: invalid hex string.'; }
+}
+
+// ── Drag-and-Drop helpers ─────────────────────────────────────────────────────
+function dzOver(e) { e.preventDefault(); e.currentTarget.classList.add('drag-over'); }
+function dzLeave(e) { e.currentTarget.classList.remove('drag-over'); }
+function dzDrop(e, inputId, zoneId) {
+    e.preventDefault();
+    document.getElementById(zoneId).classList.remove('drag-over');
+    const file = e.dataTransfer.files[0];
+    if (!file) return;
+    const input = document.getElementById(inputId);
+    const dt = new DataTransfer();
+    dt.items.add(file);
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change'));
+}
+
+// ── UI helpers ────────────────────────────────────────────────────────────────
+function showLoading(resultId, label) {
+    const el = document.getElementById(resultId);
+    el.style.display = 'block';
+    el.innerHTML = `<div style="padding:20px; text-align:center; color:var(--text-muted); font-family:monospace; font-size:0.85rem;">
+        <span class="spinner"></span>&nbsp;&nbsp;${label}...
+    </div>`;
+}
+function showError(resultId, msg) {
+    document.getElementById(resultId).innerHTML = `<div class="alert alert-danger" style="padding:10px 14px; font-size:0.85rem; margin-top:0;">${msg}</div>`;
+}
+function showSuccess(resultId, html) {
+    document.getElementById(resultId).innerHTML = html;
+}
+function updateDropZone(zoneId, filename) {
+    const zone = document.getElementById(zoneId);
+    zone.querySelector('p:first-of-type').innerHTML = `<strong style="color:var(--accent);">${filename}</strong>`;
+}
+
+// ── Upload and call backend ──────────────────────────────────────────────────
+function uploadFile(route, fileInputId, resultId, labelText, onSuccess) {
+    const input = document.getElementById(fileInputId);
+    if (!input.files.length) return;
+    const file = input.files[0];
+    if (file.size > 10 * 1024 * 1024) { showError(resultId, 'File exceeds the 10 MB limit.'); return; }
+    showLoading(resultId, labelText);
+    const fd = new FormData();
+    fd.append('file', file);
+    fetch(route, { method: 'POST', body: fd })
+        .then(r => r.json())
+        .then(data => {
+            if (data.error) { showError(resultId, data.error); }
+            else { onSuccess(data, resultId, file); }
+        })
+        .catch(err => showError(resultId, 'Network error: ' + err));
+}
+
+// ── Metadata Scan ─────────────────────────────────────────────────────────────
+function runMetadataScan() {
+    const input = document.getElementById('file-metadata');
+    if (input.files.length) updateDropZone('drop-metadata', input.files[0].name);
+    uploadFile('/tools/metadata-scan', 'file-metadata', 'result-metadata', 'Extracting EXIF metadata', renderMetadata);
+}
+function renderMetadata(data, resultId) {
+    const meta = data.metadata;
+    const keys = Object.keys(meta).filter(k => k !== '_gps');
+    if (keys.length === 0 && !meta._gps) {
+        showSuccess(resultId, `<p class="monospace text-muted" style="padding:16px;">No EXIF metadata found in this image.</p>`);
+        return;
+    }
+    let html = `<table class="result-table"><thead><tr><th>FIELD</th><th>VALUE</th></tr></thead><tbody>`;
+    keys.forEach(k => {
+        html += `<tr><td>${k}</td><td>${escHtml(meta[k])}</td></tr>`;
+    });
+    if (meta._gps) {
+        const g = meta._gps;
+        html += `<tr><td>GPS Latitude</td><td>${g.latitude.toFixed(6)}</td></tr>`;
+        html += `<tr><td>GPS Longitude</td><td>${g.longitude.toFixed(6)}</td></tr>`;
+        html += `<tr><td>Google Maps</td><td><a href="${g.map_link}" target="_blank" style="color:var(--accent);">${g.map_link}</a></td></tr>`;
+    }
+    html += `</tbody></table>`;
+    showSuccess(resultId, html);
+}
+
+// ── File Scan ─────────────────────────────────────────────────────────────────
+function runFileScan() {
+    const input = document.getElementById('file-filescan');
+    if (input.files.length) updateDropZone('drop-filescan', input.files[0].name);
+    uploadFile('/tools/file-scan', 'file-filescan', 'result-filescan', 'Scanning file signatures', renderFileScan);
+}
+function renderFileScan(data, resultId) {
+    const { matches, hidden_detected, embed_zip_offset } = data;
+    let html = '';
+    if (hidden_detected) {
+        html += `<div class="alert" style="padding:10px 14px; margin-bottom:12px; font-size:0.85rem; font-family:monospace;">
+            ⚠️ <strong>Possible hidden/embedded file detected!</strong> Multiple file signatures found at different offsets.
+        </div>`;
+    }
+    if (matches.length === 0) {
+        html += `<p class="monospace text-muted" style="padding:16px;">No known file signatures detected.</p>`;
+    } else {
+        html += `<table class="result-table"><thead><tr><th>FILE TYPE</th><th>OFFSET (DEC)</th><th>OFFSET (HEX)</th></tr></thead><tbody>`;
+        matches.forEach(m => {
+            html += `<tr><td>${m.type}</td><td>${m.offset}</td><td>${m.offset_hex}</td></tr>`;
+        });
+        html += `</tbody></table>`;
+    }
+    if (embed_zip_offset !== null && embed_zip_offset !== undefined) {
+        html += `<div style="margin-top:14px;">
+            <button class="btn-terminal monospace" style="font-size:0.8rem; padding:8px 16px;" onclick="extractEmbeddedZip(${embed_zip_offset})">
+                &#x1F4E5; EXTRACT EMBEDDED ZIP (at offset ${embed_zip_offset})
+            </button>
+        </div>`;
+    }
+    showSuccess(resultId, html);
+}
+function extractEmbeddedZip(offset) {
+    const input = document.getElementById('file-filescan');
+    if (!input.files.length) return;
+    const fd = new FormData();
+    fd.append('file', input.files[0]);
+    fd.append('offset', offset);
+    fetch('/tools/extract-zip', { method: 'POST', body: fd })
+        .then(r => {
+            if (!r.ok) return r.text().then(t => { throw new Error(t); });
+            return r.blob();
+        })
+        .then(blob => {
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url; a.download = 'extracted_archive.zip';
+            document.body.appendChild(a); a.click(); a.remove();
+        })
+        .catch(e => alert('Extract failed: ' + e.message));
+}
+
+// ── Strings Extractor ─────────────────────────────────────────────────────────
+let _allStrings = [];
+function runStrings() {
+    const input = document.getElementById('file-strings');
+    if (input.files.length) updateDropZone('drop-strings', input.files[0].name);
+    uploadFile('/tools/strings-extract', 'file-strings', 'result-strings', 'Extracting printable strings', renderStrings);
+}
+function renderStrings(data, resultId) {
+    _allStrings = data.strings;
+    let html = `<div style="display:flex; gap:10px; align-items:center; margin-bottom:10px;">
+        <input type="text" id="strings-filter" class="terminal-input" placeholder="Filter strings..." oninput="filterStrings()" style="margin:0; flex:1; font-size:0.82rem;">
+        <span class="monospace text-muted" id="strings-count" style="font-size:0.8rem; white-space:nowrap;">${_allStrings.length} strings</span>
+    </div>
+    <div class="strings-output" id="strings-box">${_allStrings.map(escHtml).join('\n')}</div>`;
+    showSuccess(resultId, html);
+}
+function filterStrings() {
+    const q = document.getElementById('strings-filter').value.toLowerCase();
+    const filtered = q ? _allStrings.filter(s => s.toLowerCase().includes(q)) : _allStrings;
+    document.getElementById('strings-count').innerText = filtered.length + ' strings';
+    document.getElementById('strings-box').textContent = filtered.join('\n');
+}
+
+// ── PCAP Analyzer ─────────────────────────────────────────────────────────────
+function runPcap() {
+    const input = document.getElementById('file-pcap');
+    if (input.files.length) updateDropZone('drop-pcap', input.files[0].name);
+    uploadFile('/tools/pcap-analyze', 'file-pcap', 'result-pcap', 'Parsing PCAP packets', renderPcap);
+}
+function renderPcap(data, resultId) {
+    const streams = data.streams;
+    if (!streams || streams.length === 0) {
+        showSuccess(resultId, `<p class="monospace text-muted" style="padding:16px;">No HTTP traffic found in this capture.</p>`);
+        return;
+    }
+    let html = `<p class="monospace text-muted" style="font-size:0.8rem; margin-bottom:12px;">${streams.length} HTTP stream(s) found — click to expand:</p>`;
+    streams.forEach((s, idx) => {
+        const fullPayload = s.packets.map(p =>
+            `<div style="border-bottom:1px solid rgba(125,138,158,0.1); padding-bottom:10px; margin-bottom:10px;">
+                <div class="monospace" style="font-size:0.72rem; color:var(--text-muted); margin-bottom:6px;">PKT #${p.packet_num} &nbsp; ${escHtml(p.direction)}</div>
+                <pre style="margin:0; white-space:pre-wrap; font-size:0.8rem; font-family:monospace; ${p.payload.startsWith('HTTP/') ? 'color:#86efac;' : 'color:#7dd3fc;'}">${escHtml(p.payload)}</pre>
+            </div>`
+        ).join('');
+        html += `<div class="stream-card">
+            <div class="stream-header" onclick="toggleStream(${idx})">
+                <span class="monospace" style="font-size:0.82rem; color:var(--accent);">STREAM ${idx+1}: ${escHtml(s.endpoints)}</span>
+                <span class="monospace text-muted" style="font-size:0.75rem;">${s.packets.length} packet(s) &nbsp; &#9660;</span>
+            </div>
+            <div class="stream-body" id="stream-body-${idx}">${fullPayload}</div>
+        </div>`;
+    });
+    showSuccess(resultId, html);
+}
+function toggleStream(idx) {
+    const body = document.getElementById(`stream-body-${idx}`);
+    body.classList.toggle('open');
+}
+
+// ── HTML escape ───────────────────────────────────────────────────────────────
+function escHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+</script>
+
+{% endblock %}

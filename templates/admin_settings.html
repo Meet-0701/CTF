@@ -1,0 +1,58 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Event Settings — CBI Admin{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="glow-title">[ EVENT_SETTINGS_KERNEL ]</h2>
+        <div class="monospace text-muted" style="font-size: 0.85rem;">UPDATE SCHEDULER PARAMETERS</div>
+    </div>
+
+    <form action="{{ url_for('admin.settings') }}" method="POST" style="max-width: 700px;">
+        <div class="form-group">
+            <label class="form-label" for="event_name">EVENT DESIGNATION (NAME)</label>
+            <input type="text" id="event_name" name="event_name" class="terminal-input" value="{{ settings.event_name }}" required>
+        </div>
+
+        <div class="grid-cols-2" style="margin-bottom: 0; gap: 20px;">
+            <div class="form-group">
+                <label class="form-label" for="start_time">EVENT START TIME</label>
+                <input type="datetime-local" id="start_time" name="start_time" class="terminal-input monospace" value="{{ settings.start_time }}" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="end_time">EVENT END TIME</label>
+                <input type="datetime-local" id="end_time" name="end_time" class="terminal-input monospace" value="{{ settings.end_time }}" required>
+            </div>
+        </div>
+
+        <div style="margin-top: 30px; margin-bottom: 35px; display: flex; flex-direction: column; gap: 18px;">
+            <!-- Registration Toggles -->
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <input type="checkbox" id="registration_open" name="registration_open" {% if settings.registration_open %}checked{% endif %} style="accent-color: var(--accent); width: 18px; height: 18px; cursor: pointer;">
+                <label for="registration_open" class="monospace" style="cursor: pointer; user-select: none; font-size: 0.85rem; color: var(--text-primary);">
+                    ALLOW NEW TEAM REGISTRATIONS (REGISTRATION_OPEN)
+                </label>
+            </div>
+
+            <!-- Scoreboard Freeze -->
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <input type="checkbox" id="scoreboard_frozen" name="scoreboard_frozen" {% if settings.scoreboard_frozen %}checked{% endif %} style="accent-color: var(--accent); width: 18px; height: 18px; cursor: pointer;">
+                <label for="scoreboard_frozen" class="monospace" style="cursor: pointer; user-select: none; font-size: 0.85rem; color: var(--text-primary);">
+                    FREEZE SCOREBOARD FOR STUDENTS (SCOREBOARD_FROZEN)
+                </label>
+            </div>
+
+            <!-- Challenges Visible -->
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <input type="checkbox" id="challenges_visible" name="challenges_visible" {% if settings.challenges_visible %}checked{% endif %} style="accent-color: var(--accent); width: 18px; height: 18px; cursor: pointer;">
+                <label for="challenges_visible" class="monospace" style="cursor: pointer; user-select: none; font-size: 0.85rem; color: var(--text-primary);">
+                    RELEASE CHALLENGE OBJECTIVES TO STUDENTS (CHALLENGES_VISIBLE)
+                </label>
+            </div>
+        </div>
+
+        <button type="submit" class="btn-terminal monospace">COMMIT KERNEL SETTINGS</button>
+    </form>
+</div>
+{% endblock %}

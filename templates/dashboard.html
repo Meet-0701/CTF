@@ -1,0 +1,151 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header">
+        <h2 class="glow-title typewriter-text" data-text="INVESTIGATOR_TERMINAL.SH" style="visibility: hidden;">INVESTIGATOR_TERMINAL.SH</h2>
+        <div class="status-indicator">
+            <span class="status-dot active"></span>
+            <span class="monospace text-muted" style="font-size:0.75rem;">SECURE ENCLAVE CONNECTED</span>
+        </div>
+    </div>
+    
+    <div class="monospace" style="margin-bottom: 20px; font-size: 0.95rem; line-height: 1.6;">
+        <span style="color: var(--accent-secondary)">&gt; whoami</span><br>
+        <span style="color: var(--text-primary)">UNIT DESIGNATION: {{ team.team_name }}</span><br>
+        <span style="color: var(--text-muted)">LOGGED_AS: {{ team.username }} | XP_LVL: {{ team.experience_level }} | UNIT_MEMBERS: {% if team.members %}{{ team.members|join(', ') }}{% else %}No operators registered{% endif %}</span>
+    </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="grid-cols-3" style="margin-bottom: 30px;">
+    <div class="stat-card">
+        <span class="stat-label">TOTAL SCORE</span>
+        <span class="stat-val warning">{{ team.points }} PTS</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">CHALLENGES SOLVED</span>
+        <span class="stat-val info">{{ solved_count }} / {{ total_challenges }}</span>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">CURRENT RANKING</span>
+        <span class="stat-val">{{ rank }} <span style="font-size:1.1rem; font-weight:400; color:var(--text-muted)">/ {{ total_teams }}</span></span>
+    </div>
+</div>
+
+<div class="grid-cols-2">
+    <!-- Category Breakdown Panel -->
+    <div class="panel" style="margin-bottom: 0;">
+        <div class="panel-header">
+            <h3 class="glow-title" style="font-size: 1rem;">[ SOLVED_CATEGORIES ]</h3>
+        </div>
+        
+        <div class="monospace" style="display: flex; flex-direction: column; gap: 15px;">
+            <!-- Category Solves -->
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                    <span>WEB EXPLOITATION</span>
+                    <span style="color: var(--accent-secondary)">{{ category_breakdown.get('Web', 0) }} solved</span>
+                </div>
+                <div style="width:100%; height:6px; background:#121824; border-radius:3px; overflow:hidden;">
+                    <div style="width: {{ 100 * category_breakdown.get('Web', 0) / (total_challenges or 1) }}%; height: 100%; background: #2dd4ff; box-shadow: 0 0 8px #2dd4ff;"></div>
+                </div>
+            </div>
+
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                    <span>CRYPTOGRAPHY</span>
+                    <span style="color: #c084fc">{{ category_breakdown.get('Crypto', 0) }} solved</span>
+                </div>
+                <div style="width:100%; height:6px; background:#121824; border-radius:3px; overflow:hidden;">
+                    <div style="width: {{ 100 * category_breakdown.get('Crypto', 0) / (total_challenges or 1) }}%; height: 100%; background: #c084fc; box-shadow: 0 0 8px #c084fc;"></div>
+                </div>
+            </div>
+
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                    <span>FORENSICS</span>
+                    <span style="color: #00ffb2">{{ category_breakdown.get('Forensics', 0) }} solved</span>
+                </div>
+                <div style="width:100%; height:6px; background:#121824; border-radius:3px; overflow:hidden;">
+                    <div style="width: {{ 100 * category_breakdown.get('Forensics', 0) / (total_challenges or 1) }}%; height: 100%; background: #00ffb2; box-shadow: 0 0 8px #00ffb2;"></div>
+                </div>
+            </div>
+
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                    <span>STEGANOGRAPHY</span>
+                    <span style="color: #ffb627">{{ category_breakdown.get('Steganography', 0) }} solved</span>
+                </div>
+                <div style="width:100%; height:6px; background:#121824; border-radius:3px; overflow:hidden;">
+                    <div style="width: {{ 100 * category_breakdown.get('Steganography', 0) / (total_challenges or 1) }}%; height: 100%; background: #ffb627; box-shadow: 0 0 8px #ffb627;"></div>
+                </div>
+            </div>
+
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                    <span>MALWARE ANALYSIS</span>
+                    <span style="color: #ff3b5c">{{ category_breakdown.get('Malware', 0) }} solved</span>
+                </div>
+                <div style="width:100%; height:6px; background:#121824; border-radius:3px; overflow:hidden;">
+                    <div style="width: {{ 100 * category_breakdown.get('Malware', 0) / (total_challenges or 1) }}%; height: 100%; background: #ff3b5c; box-shadow: 0 0 8px #ff3b5c;"></div>
+                </div>
+            </div>
+
+            <div>
+                <div style="display:flex; justify-content:space-between; font-size:0.85rem; margin-bottom:6px;">
+                    <span>REVERSE ENGINEERING</span>
+                    <span style="color: #d946ef">{{ category_breakdown.get('Reverse Engineering', 0) }} solved</span>
+                </div>
+                <div style="width:100%; height:6px; background:#121824; border-radius:3px; overflow:hidden;">
+                    <div style="width: {{ 100 * category_breakdown.get('Reverse Engineering', 0) / (total_challenges or 1) }}%; height: 100%; background: #d946ef; box-shadow: 0 0 8px #d946ef;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Submissions Panel -->
+    <div class="panel" style="margin-bottom: 0;">
+        <div class="panel-header">
+            <h3 class="glow-title" style="font-size: 1rem;">[ RECENT_SUBMISSIONS ]</h3>
+        </div>
+        
+        {% if recent_submissions %}
+        <div class="table-container" style="margin-bottom: 0;">
+            <table class="terminal-table" style="font-size:0.85rem;">
+                <thead>
+                    <tr>
+                        <th>TIMESTAMP</th>
+                        <th>CHALLENGE</th>
+                        <th>SUBMITTED_FLAG</th>
+                        <th>VERDICT</th>
+                    </tr>
+                </thead>
+                <tbody class="monospace">
+                    {% for sub in recent_submissions %}
+                    <tr>
+                        <td style="color: var(--text-muted); font-size:0.75rem;">{{ sub.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td>{{ sub.challenge_name }}</td>
+                        <td style="word-break: break-all; max-width: 140px;">{{ sub.submitted_flag }}</td>
+                        <td>
+                            {% if sub.is_correct %}
+                            <span class="badge badge-forensics">CORRECT</span>
+                            {% else %}
+                            <span class="badge badge-malware">FAILED</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="monospace text-muted" style="text-align: center; padding: 40px 0;">
+            &gt; NO SUBMISSION LOGS FOUND. CAPTURE SOME FLAGS IN the CHALLENGES SECTION.
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sentinel | Advanced Security</title>
+    <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root { --neon: #00f2ff; --bg: #050505; }
+        body { background-color: var(--bg); color: #fff; font-family: 'Inter', sans-serif; }
+        .glass-card { background: rgba(20, 20, 20, 0.8); border: 1px solid #333; border-radius: 24px; padding: 40px; backdrop-filter: blur(10px); }
+        .neon-text { color: var(--neon); text-shadow: 0 0 10px var(--neon); }
+        .progress { height: 6px; background: #1a1a1a; overflow: visible; }
+        .progress-bar { transition: width 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); border-radius: 10px; }
+        .stats-box { background: #111; border-radius: 12px; padding: 15px; margin-top: 20px; border-left: 4px solid var(--neon); }
+        input { border: 1px solid #333 !important; padding: 15px !important; }
+    </style>
+</head>
+<body>
+
+<div class="container mt-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="glass-card mt-5">
+                <h1 class="h3 mb-4 neon-text">SENTINEL_ANALYSER v2.0</h1>
+                
+                <div class="mb-4">
+                    <label class="form-label text-secondary small">INPUT CREDENTIAL</label>
+                    <input type="text" id="pwd" class="form-control bg-transparent text-white shadow-none" placeholder="••••••••••••">
+                </div>
+
+                <div class="progress mb-2">
+                    <div id="bar" class="progress-bar" style="width: 0%"></div>
+                </div>
+                
+                <div class="d-flex justify-content-between mb-4">
+                    <span id="strengthLabel" class="small fw-bold">IDLE</span>
+                    <span id="scoreLabel" class="small text-secondary">0%</span>
+                </div>
+
+                <div id="feedbackBox" style="display: none;">
+                    <div class="stats-box">
+                        <p class="mb-1 small text-secondary">TIME TO CRACK (OFFLINE):</p>
+                        <h5 id="crackTime" class="text-white mb-3">0 seconds</h5>
+                        <p id="warning" class="text-danger small fw-bold mb-1"></p>
+                        <ul id="suggestions" class="small text-info ps-3"></ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const pwdInput = document.getElementById('pwd');
+    
+    pwdInput.addEventListener('input', async (e) => {
+        const password = e.target.value;
+        if(!password) { 
+            resetUI();
+            return; 
+        }
+
+        try {
+            const res = await axios.post('/analyze', { password: password });
+            updateUI(res.data);
+        } catch (err) { console.error(err); }
+    });
+
+    function updateUI(data) {
+        const bar = document.getElementById('bar');
+        const score = data.score;
+        
+        bar.style.width = score + '%';
+        document.getElementById('scoreLabel').innerText = score + '%';
+        document.getElementById('feedbackBox').style.display = 'block';
+        document.getElementById('crackTime').innerText = data.crack_time;
+        document.getElementById('warning').innerText = data.feedback;
+
+        // Color Logic
+        if(score < 30) { bar.style.backgroundColor = '#ff4d4d'; document.getElementById('strengthLabel').innerText = 'CRITICAL'; }
+        else if(score < 70) { bar.style.backgroundColor = '#ffd900'; document.getElementById('strengthLabel').innerText = 'VULNERABLE'; }
+        else { bar.style.backgroundColor = '#00f2ff'; document.getElementById('strengthLabel').innerText = 'SECURE'; }
+
+        // Suggestions
+        const list = document.getElementById('suggestions');
+        list.innerHTML = '';
+        data.suggestions.forEach(s => {
+            const li = document.createElement('li');
+            li.innerText = s;
+            list.appendChild(li);
+        });
+    }
+
+    function resetUI() {
+        document.getElementById('bar').style.width = '0%';
+        document.getElementById('feedbackBox').style.display = 'none';
+        document.getElementById('strengthLabel').innerText = 'IDLE';
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ShieldScan v2.0</title>
+    <style>
+        :root { --bg: #0f172a; --card: #1e293b; --red: #ef4444; --orange: #f59e0b; --green: #10b981; }
+        body { font-family: sans-serif; background: var(--bg); color: white; display: flex; justify-content: center; padding: 50px 20px; }
+        .container { width: 100%; max-width: 550px; background: var(--card); padding: 30px; border-radius: 15px; box-shadow: 0 10px 40px rgba(0,0,0,0.4); }
+        input { width: 100%; padding: 15px; background: #0f172a; border: 1px solid #334155; border-radius: 8px; color: white; margin-bottom: 15px; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: #3b82f6; border: none; border-radius: 8px; color: white; font-weight: bold; cursor: pointer; }
+        .result-box { margin-top: 25px; padding: 20px; border-radius: 10px; display: none; }
+        .danger { border-left: 8px solid var(--red); background: rgba(239, 68, 68, 0.1); }
+        .warning { border-left: 8px solid var(--orange); background: rgba(245, 158, 11, 0.1); }
+        .safe { border-left: 8px solid var(--green); background: rgba(16, 185, 129, 0.1); }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .item { background: #0f172a; padding: 10px; border-radius: 5px; font-size: 13px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2 style="text-align: center;">🛡️ ShieldScan Pro</h2>
+    <input type="text" id="urlInput" placeholder="Enter link (e.g., google.com)">
+    <button onclick="scan()">Analyze Security</button>
+
+    <div id="result" class="result-box">
+        <h3 id="statusTitle">Checking...</h3>
+        <p id="leakMsg" style="font-size: 14px; color: #94a3b8;"></p>
+        
+        <div class="grid">
+            <div class="item">🔒 SSL: <b id="sslVal"></b></div>
+            <div class="item">📅 Age: <b id="ageVal"></b></div>
+            <div class="item">🦠 Malware: <b id="malVal"></b></div>
+            <div class="item">✅ Safe: <b id="safeVal"></b></div>
+        </div>
+    </div>
+</div>
+
+<script>
+async function scan() {
+    const url = document.getElementById('urlInput').value;
+    const resBox = document.getElementById('result');
+    if(!url) return;
+
+    resBox.style.display = "block";
+    resBox.className = "result-box"; 
+    document.getElementById('statusTitle').innerText = "Scanning...";
+
+    try {
+        const response = await fetch('/scan', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({url: url})
+        });
+        const d = await response.json();
+
+        if (d.status === "not_found") {
+            resBox.classList.add('danger');
+            document.getElementById('statusTitle').innerText = "🛑 DEAD LINK / NOT FOUND";
+            document.getElementById('leakMsg').innerText = "This domain does not exist on the internet.";
+            return;
+        }
+
+        if (d.risk_score >= 80) {
+            resBox.classList.add('danger');
+            document.getElementById('statusTitle').innerText = "🛑 DANGEROUS LINK";
+        } else if (d.risk_score >= 40) {
+            resBox.classList.add('warning');
+            document.getElementById('statusTitle').innerText = "⚠️ SUSPICIOUS LINK";
+        } else {
+            resBox.classList.add('safe');
+            document.getElementById('statusTitle').innerText = "✅ LOOKS SAFE";
+        }
+
+        document.getElementById('sslVal').innerText = d.ssl_msg || "N/A";
+        document.getElementById('ageVal').innerText = d.age !== "Unknown" ? d.age + " days" : "Unknown";
+        document.getElementById('malVal').innerText = (d.malicious || 0) + " detected";
+        document.getElementById('safeVal').innerText = (d.harmless || 0) + " engines";
+        document.getElementById('leakMsg').innerText = d.ssl_ok ? "" : "⚠️ Warning: No encryption, data can be leaked.";
+
+    } catch (e) {
+        document.getElementById('statusTitle').innerText = "Scan Failed!";
+    }
+}
+</script>
+</body>
+</html>

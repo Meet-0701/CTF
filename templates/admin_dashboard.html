@@ -1,0 +1,65 @@
+{% extends 'admin_base.html' %}
+
+{% block title %}Admin Dashboard — CBI{% endblock %}
+
+{% block content %}
+<div class="panel">
+    <div class="panel-header" style="margin-bottom: 0; border-bottom: none;">
+        <h2 class="glow-title">SYSTEM_MONITOR.SH</h2>
+        <div class="status-indicator">
+            <span class="status-dot active"></span>
+            <span class="monospace text-muted" style="font-size:0.75rem;">ALL SYSTEMS NOMINAL</span>
+        </div>
+    </div>
+</div>
+
+<!-- Stats Grid -->
+<div class="grid-cols-3" style="margin-bottom: 30px;">
+    <div class="stat-card">
+        <span class="monospace" style="font-size: 0.8rem; color: var(--text-muted);">TOTAL REGISTERED TEAMS</span>
+        <span class="stat-val" style="color: var(--accent);">{{ total_teams }}</span>
+    </div>
+    <div class="stat-card">
+        <span class="monospace" style="font-size: 0.8rem; color: var(--text-muted);">TOTAL FLAG ATTEMPTS</span>
+        <span class="stat-val" style="color: var(--accent-warning);">{{ total_submissions }}</span>
+    </div>
+    <div class="stat-card">
+        <span class="monospace" style="font-size: 0.8rem; color: var(--text-muted);">SUCCESSFUL CAPTURES (SOLVES)</span>
+        <span class="stat-val" style="color: var(--accent-secondary);">{{ total_solves }}</span>
+    </div>
+</div>
+
+<div class="grid-cols-2" style="margin-bottom: 30px;">
+    <!-- Challenge Aggregation Panel -->
+    <div class="panel" style="margin-bottom: 0;">
+        <div class="panel-header">
+            <h3 class="glow-title" style="font-size: 1rem;">[ CHALLENGE_ANFLYTICS ]</h3>
+        </div>
+        
+        <div class="monospace" style="display: flex; flex-direction: column; gap: 15px; font-size: 0.9rem;">
+            <div>
+                <span class="text-muted">MOST SOLVED COMPONENT:</span><br>
+                <span style="color: var(--accent); font-weight: 700; font-size: 1.05rem;">{{ most_solved }}</span>
+            </div>
+            <div style="border-top: 1px solid rgba(125,138,158,0.1); padding-top: 15px;">
+                <span class="text-muted">LEAST SOLVED COMPONENT:</span><br>
+                <span style="color: var(--accent-secondary); font-weight: 700; font-size: 1.05rem;">{{ least_solved }}</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Links Panel -->
+    <div class="panel" style="margin-bottom: 0;">
+        <div class="panel-header">
+            <h3 class="glow-title" style="font-size: 1rem;">[ QUICK_SYSTEM_ROUTES ]</h3>
+        </div>
+        
+        <div class="grid-cols-2" style="gap: 15px; margin-bottom: 0;">
+            <a href="{{ url_for('admin.challenges') }}" class="btn-terminal monospace" style="text-align: center; text-decoration: none; font-size: 0.8rem; padding: 12px 6px;">MANAGE CHALLENGES</a>
+            <a href="{{ url_for('admin.teams') }}" class="btn-terminal monospace" style="text-align: center; text-decoration: none; font-size: 0.8rem; padding: 12px 6px;">MANAGE TEAMS</a>
+            <a href="{{ url_for('admin.submissions') }}" class="btn-terminal monospace" style="text-align: center; text-decoration: none; font-size: 0.8rem; padding: 12px 6px;">VIEW SUBMISSIONS</a>
+            <a href="{{ url_for('admin.settings') }}" class="btn-terminal monospace" style="text-align: center; text-decoration: none; font-size: 0.8rem; padding: 12px 6px;">EVENT SETTINGS</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,234 @@
+{% extends 'base.html' %}
+
+{% block title %}Challenges{% endblock %}
+
+{% block content %}
+{% if not released %}
+<div class="panel" style="text-align: center; padding: 60px 20px;">
+    <h2 class="glow-title" style="color: var(--accent-danger); border-bottom: none; margin-bottom: 20px; font-size:1.8rem;">[ DECRYPT_ERROR: CHALLENGES_LOCKED ]</h2>
+    <p class="monospace text-muted" style="max-width: 600px; margin: 0 auto; line-height: 1.6;">
+        &gt; Operation parameters dictate that challenges are not yet released. Please stand by for decryption codes from Command.
+    </p>
+</div>
+{% else %}
+<div class="panel" style="padding: 20px 30px; margin-bottom: 25px;">
+    <div class="panel-header" style="margin-bottom:0; border-bottom:none; padding-bottom:0;">
+        <h2 class="glow-title" style="font-size: 1.2rem;">root@cbi:~/challenges$ ls -la</h2>
+        <div style="font-family: 'JetBrains Mono', monospace; font-size: 0.85rem; color: var(--accent);">
+            ACTIVE_OBJECTIVES: {{ challenges|length }}
+        </div>
+    </div>
+</div>
+
+<!-- Search, Filters and Sort tools -->
+<div class="filter-container">
+    <div class="filter-pills">
+        <button class="pill active" data-category="all">ALL</button>
+        {% for cat in categories %}
+        <button class="pill" data-category="{{ cat }}">{{ cat }}</button>
+        {% endfor %}
+    </div>
+    
+    <div style="display: flex; gap: 15px; align-items: center; flex-wrap: wrap;">
+        <!-- Search bar -->
+        <input type="text" id="challenge-search" class="terminal-input monospace" placeholder="grep challenge..." style="max-width: 250px; font-size: 0.85rem; padding: 8px 12px; border-bottom-color: rgba(125,138,158,0.2);">
+        
+        <!-- Sorting -->
+        <select id="challenge-sort" class="terminal-select monospace" style="font-size: 0.85rem; padding: 8px 12px; max-width: 200px;">
+            <option value="default">SORT: DEFAULT</option>
+            <option value="points_desc">POINTS: HIGH TO LOW</option>
+            <option value="points_asc">POINTS: LOW TO HIGH</option>
+            <option value="diff_desc">DIFFICULTY: HIGH TO LOW</option>
+            <option value="diff_asc">DIFFICULTY: LOW TO HIGH</option>
+        </select>
+    </div>
+</div>
+
+<!-- Challenges Grid -->
+<div class="grid-cols-3" id="challenges-grid" style="margin-bottom: 40px;">
+    {% for c in challenges %}
+    <!-- Challenge Item -->
+    <div class="challenge-card challenge-card-item {% if c.solved %}solved{% endif %}" 
+         data-id="{{ c.id_str }}" 
+         data-name="{{ c.name }}"
+         data-category="{{ c.category }}"
+         data-points="{{ c.points }}"
+         data-difficulty="{{ c.difficulty }}"
+         data-desc="{{ c.description }}"
+         data-link="{{ c.resource_link }}"
+         data-solved="{% if c.solved %}true{% else %}false{% endif %}"
+         data-hints='{{ c.hints_list|tojson }}'>
+        
+        {% if c.solved %}
+        <div class="solved-ribbon">SOLVED</div>
+        {% endif %}
+
+        <div class="challenge-top">
+            <span class="badge badge-{{ c.category.lower().replace(' ', '-') }}">{{ c.category }}</span>
+            <span class="challenge-points">{{ c.points }} PTS</span>
+        </div>
+        
+        <div>
+            <h3 class="challenge-title">{{ c.name }}</h3>
+            <!-- Difficulty indicators -->
+            <div class="challenge-difficulty">
+                <span class="monospace text-muted" style="font-size: 0.75rem; margin-right: 4px;">DIFF:</span>
+                {% for i in range(1, 4) %}
+                <span class="diff-dot {% if i <= c.difficulty %}filled{% endif %}"></span>
+                {% endfor %}
+            </div>
+            
+            {% set name_map = {
+                "Hidden Welcome": "hidden-welcome",
+                "Inspector General": "hidden-welcome",
+                "Curious Robots": "curious-robots",
+                "Strange Text": "strange-text",
+                "Hidden Details": "hidden-details",
+                "Ghost in the Pixels": "hidden-details",
+                "Broken Login": "broken-login",
+                "Hidden Archive": "hidden-archive",
+                "Suspicious Script": "suspicious-script",
+                "Vulnerable Search": "vulnerable-search",
+                "Greeting Page": "greeting",
+                "Upload Trick": "upload-trick",
+                "Cookie Manipulation": "cookie-manipulation",
+                "Caesar Cipher": "caesar-cipher",
+                "Caesar's Shift": "caesar-cipher",
+                "Hidden Admin Panel": "profile",
+                "PCAP Analysis": "pcap-analysis",
+                "Reverse Intro": "reverse-intro",
+                "Crackme Level 1": "reverse-intro"
+            } %}
+            {% if c.name in name_map %}
+            <a href="/challenge-site/{{ name_map[c.name] }}" target="_blank" onclick="event.stopPropagation();" style="display: block; text-align: center; font-size: 0.75rem; border: 1px solid var(--accent); color: var(--accent); text-decoration: none; padding: 6px; margin-top: 12px; font-family: monospace; background: rgba(0, 255, 178, 0.05); transition: background 0.2s;" onmouseover="this.style.background='rgba(0, 255, 178, 0.15)'" onmouseout="this.style.background='rgba(0, 255, 178, 0.05)'">OPEN INVESTIGATION SITE &rarr;</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Challenge Modal Overlay -->
+<div class="modal-overlay" id="challenge-modal-overlay">
+    <div class="modal-container">
+        <button class="modal-close" id="modal-close-btn">[X]</button>
+        
+        <div class="modal-header">
+            <span id="modal-category" class="badge">WEB</span>
+            <h2 id="modal-title" class="modal-title glow-title" style="margin-top: 5px;">Challenge Title</h2>
+            <div class="modal-meta monospace">
+                <span id="modal-points" style="color: var(--accent-warning); font-weight:700;">100 PTS</span>
+            </div>
+        </div>
+
+        <div id="modal-desc" class="modal-desc monospace" style="white-space: pre-wrap; font-size:0.9rem;">
+            Challenge description text goes here...
+        </div>
+
+        <!-- Download links container -->
+        <div id="modal-link-container" style="margin-bottom: 25px;"></div>
+
+        <!-- Hints section -->
+        <div class="modal-hints">
+            <div class="monospace" style="font-size: 0.8rem; text-transform: uppercase; color: var(--text-muted); margin-bottom: 10px; border-bottom: 1px solid rgba(125,138,158,0.1); padding-bottom: 4px;">
+                INVESTIGATION_HINTS.LOG
+            </div>
+            <div id="modal-hints-container">
+                <!-- Populated dynamically via Javascript -->
+            </div>
+        </div>
+
+        <!-- Solved state badge -->
+        <div id="modal-solved-banner" class="monospace alert alert-success" style="display: none; text-align: center; font-size: 0.9rem;">
+            &gt; OBJECTIVE COMPLETED. FLAG CAPTURED BY YOUR TEAM.
+        </div>
+
+        <!-- Flag submission prompt -->
+        <form id="modal-submit-form">
+            <input type="hidden" id="modal-challenge-id">
+            <label class="form-label" for="modal-flag-input">SUBMIT FLAG DATA</label>
+            <div class="flag-prompt-container">
+                <span class="flag-prompt-prefix">root@cbi:~$</span>
+                <input type="text" id="modal-flag-input" class="terminal-input" placeholder="flag{...}" required autocomplete="off">
+                <button type="submit" id="modal-submit-btn" class="btn-terminal" style="padding: 10px 16px; border:none; border-left: 1px solid var(--border-color); border-radius:0;">SUBMIT</button>
+            </div>
+            
+            <!-- Target feedback container -->
+            <div id="modal-feedback"></div>
+        </form>
+    </div>
+</div>
+
+<script>
+// Filter, Search, and Sort Grid Elements client-side
+document.addEventListener('DOMContentLoaded', () => {
+    const cards = document.querySelectorAll('.challenge-card-item');
+    const searchInput = document.getElementById('challenge-search');
+    const categoryPills = document.querySelectorAll('.filter-pills .pill');
+    const sortSelect = document.getElementById('challenge-sort');
+    
+    let currentCategory = 'all';
+    let currentSearch = '';
+
+    function filterChallenges() {
+        cards.forEach(card => {
+            const name = card.dataset.name.toLowerCase();
+            const category = card.dataset.category.toLowerCase();
+            const desc = card.dataset.desc.toLowerCase();
+            
+            const matchCategory = currentCategory === 'all' || category === currentCategory;
+            const matchSearch = name.includes(currentSearch) || desc.includes(currentSearch);
+            
+            if (matchCategory && matchSearch) {
+                card.style.display = 'flex';
+            } else {
+                card.style.display = 'none';
+            }
+        });
+    }
+
+    // Category pills click
+    categoryPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+            categoryPills.forEach(p => p.classList.remove('active'));
+            pill.classList.add('active');
+            currentCategory = pill.dataset.category.toLowerCase();
+            filterChallenges();
+        });
+    });
+
+    // Search input keyup
+    if (searchInput) {
+        searchInput.addEventListener('input', () => {
+            currentSearch = searchInput.value.toLowerCase().trim();
+            filterChallenges();
+        });
+    }
+
+    // Sorting logic
+    if (sortSelect) {
+        sortSelect.addEventListener('change', () => {
+            const val = sortSelect.value;
+            const grid = document.getElementById('challenges-grid');
+            const cardArray = Array.from(cards);
+            
+            cardArray.sort((a, b) => {
+                const pointsA = parseInt(a.dataset.points);
+                const pointsB = parseInt(b.dataset.points);
+                const diffA = parseInt(a.dataset.difficulty);
+                const diffB = parseInt(b.dataset.difficulty);
+                
+                if (val === 'points_desc') return pointsB - pointsA;
+                if (val === 'points_asc') return pointsA - pointsB;
+                if (val === 'diff_desc') return diffB - diffA;
+                if (val === 'diff_asc') return diffA - diffB;
+                return 0; // Default
+            });
+            
+            // Re-append to grid in new sorted order
+            cardArray.forEach(card => grid.appendChild(card));
+        });
+    }
+});
+</script>
+{% endif %}
+{% endblock %}

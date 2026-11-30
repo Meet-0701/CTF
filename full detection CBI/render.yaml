@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: fraud-detection-backend
+    env: docker
+    dockerfilePath: backend/Dockerfile
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: DB_NAME
+        value: fraud_detection_platform
+      - key: PORT
+        value: 8000

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CBI — Sector Not Found (404)</title>
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+</head>
+<body class="crt-container">
+    <!-- Overlay filters -->
+    <div class="grid-overlay"></div>
+    <div class="crt-scanline crt-flicker"></div>
+    <div class="crt-vignette"></div>
+
+    <div style="display: flex; justify-content: center; align-items: center; min-height: 100vh; padding: 20px; z-index: 10; position: relative;">
+        <div class="panel fade-slide-up" style="max-width: 500px; width: 100%; box-shadow: 0 0 30px rgba(255, 59, 92, 0.05); border-color: var(--accent-danger); text-align: center;">
+            <h2 class="glow-title" style="color: var(--accent-danger); border-bottom: none; margin-bottom: 15px; font-size:1.8rem;">[ ERROR: 404 ]</h2>
+            <h3 class="monospace" style="font-size: 1rem; margin-bottom: 20px; color: var(--text-primary);">CORRUPT_SECTOR_REACHED</h3>
+            
+            <p class="monospace text-muted" style="font-size: 0.85rem; line-height: 1.6; margin-bottom: 30px; text-align: left;">
+                &gt; Request packets sent to a non-existent database key or routing sector.<br>
+                &gt; IP trace has been logged by the bureau.<br>
+                &gt; Stand by or abort session.
+            </p>
+
+            <a href="/" class="btn-terminal btn-danger monospace" style="text-decoration: none; display: inline-block;">ABORT TO HOME</a>
+        </div>
+    </div>
+</body>
+</html>
