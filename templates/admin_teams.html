@@ -87,11 +87,74 @@
     margin-top: 4px;
 }
 
+/* ── Action modals ─────────────────────────────────────────── */
+.action-modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.88);
+    z-index: 2000;
+    overflow-y: auto;
+}
+.action-modal-overlay.open { display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.action-modal-box {
+    background: var(--surface-bg, #0e1420);
+    border: 1px solid rgba(255,182,39,0.35);
+    border-radius: 4px;
+    box-shadow: 0 0 32px rgba(255,182,39,0.12);
+    padding: 28px 28px 24px;
+    width: 100%;
+    max-width: 420px;
+    position: relative;
+}
+.action-modal-box .modal-close-x {
+    position: absolute; top: 12px; right: 16px;
+    background: transparent; border: none;
+    color: var(--accent); font-size: 1.6rem;
+    cursor: pointer; line-height: 1;
+}
+.action-modal-box h3 {
+    font-family: var(--font-mono, monospace);
+    color: var(--accent-warning);
+    font-size: 0.95rem;
+    letter-spacing: 0.08em;
+    margin: 0 0 20px;
+}
+.pw-hint { font-size: 0.75rem; min-height: 1.1em; margin-top: 5px; font-family: var(--font-mono, monospace); }
+.new-id-box {
+    background: rgba(0,255,178,0.07);
+    border: 1px solid rgba(0,255,178,0.3);
+    border-radius: 3px;
+    padding: 14px 16px;
+    text-align: center;
+    font-family: var(--font-mono, monospace);
+    font-size: 1.3rem;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    margin: 16px 0 10px;
+    word-break: break-all;
+}
+.copy-id-btn {
+    background: transparent;
+    border: 1px solid var(--accent);
+    border-radius: 3px;
+    color: var(--accent);
+    cursor: pointer;
+    font-family: var(--font-mono, monospace);
+    font-size: 0.75rem;
+    padding: 4px 10px;
+    display: block;
+    margin: 0 auto 4px;
+    transition: background 0.15s;
+}
+.copy-id-btn:hover { background: rgba(0,255,178,0.12); }
+
 /* ── Mobile adjustments ────────────────────────────────────── */
 @media (max-width: 1023px) {
     .member-cards-grid { flex-direction: column; gap: 10px; }
     .member-card { max-width: 100%; }
     .members-panel { padding: 12px; }
+    .action-modal-box { padding: 20px 16px 18px; }
 }
 </style>
 
@@ -158,18 +221,30 @@
                         {% endif %}
                     </td>
                     <td style="text-align: right;">
-                        <div style="display: flex; gap: 15px; justify-content: flex-end;">
+                        <div style="display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; align-items: center;">
                             <!-- View Details Modal -->
-                            <button type="button" class="monospace" onclick="viewDetails('{{ t._id }}')" style="background:transparent; border:none; color:var(--text); cursor:pointer; font-size: inherit;">[ DETAILS ]</button>
+                            <button type="button" class="monospace" onclick="viewDetails('{{ t._id }}')" style="background:transparent; border:none; color:var(--text); cursor:pointer; font-size: inherit; white-space:nowrap;">[ DETAILS ]</button>
+
+                            <!-- Reset Password -->
+                            <button type="button" class="monospace"
+                                    onclick="openResetPw({{ t._id }}, '{{ t.team_name | replace("'","\\x27") }}')"
+                                    style="background:transparent; border:none; color:var(--accent-warning); cursor:pointer; font-size: inherit; white-space:nowrap;"
+                                    title="Reset this team's login password">[ RESET_PW ]</button>
+
+                            <!-- Regenerate Login ID -->
+                            <button type="button" class="monospace"
+                                    onclick="openRegenId({{ t._id }}, '{{ t.team_name | replace("'","\\x27") }}', '{{ (t.login_id or t.username) | replace("'","\\x27") }}')"
+                                    style="background:transparent; border:none; color:var(--accent-secondary); cursor:pointer; font-size: inherit; white-space:nowrap;"
+                                    title="Assign a new unique Login ID to this team">[ REGEN_ID ]</button>
 
                             <!-- Ban toggle -->
-                            <button type="button" class="monospace" onclick="toggleBan('{{ t._id }}')" style="background:transparent; border:none; color:var(--accent-warning); cursor:pointer; font-size: inherit;" id="ban-btn-{{ t._id }}">
+                            <button type="button" class="monospace" onclick="toggleBan('{{ t._id }}')" style="background:transparent; border:none; color:var(--accent-warning); cursor:pointer; font-size: inherit; white-space:nowrap;" id="ban-btn-{{ t._id }}">
                                 {% if t.is_banned %}[ UNBAN ]{% else %}[ BAN_TEAM ]{% endif %}
                             </button>
-                            
+
                             <!-- Delete -->
                             <form action="{{ url_for('admin.delete_team', id=t._id) }}" method="POST" onsubmit="return confirm('Are you absolutely sure you want to delete the team \'{{ t.team_name }}\'? This will permanently delete their account and wipe their score history.')" style="margin: 0;">
-                                <button type="submit" class="monospace" style="background:transparent; border:none; color:var(--accent-secondary); cursor:pointer; font-size: inherit;">[ PURGE ]</button>
+                                <button type="submit" class="monospace" style="background:transparent; border:none; color:var(--accent-secondary); cursor:pointer; font-size: inherit; white-space:nowrap;">[ PURGE ]</button>
                             </form>
                         </div>
                         
@@ -295,13 +370,92 @@
 </div>
 
 <!-- Details Modal -->
-<div id="details-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; overflow-y: auto;">
-    <div style="display: flex; align-items: flex-start; justify-content: center; min-height: 100%; padding: 40px 20px;">
+<div id="details-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); z-index: 1000; overflow-y: auto;">    <div style="display: flex; align-items: flex-start; justify-content: center; min-height: 100%; padding: 40px 20px;">
         <div class="panel" style="max-width: 600px; width: 100%; position: relative; box-shadow: 0 0 30px rgba(0, 255, 178, 0.1);">
             <button onclick="closeDetails()" style="position: absolute; top: 15px; right: 20px; background: transparent; border: none; color: var(--accent); font-size: 2rem; cursor: pointer; line-height: 1;">&times;</button>
             <h3 class="glow-title" style="margin-bottom: 30px; border-bottom: 1px dashed rgba(125,138,158,0.3); padding-bottom: 15px;">[ TEAM_DOSSIER ]</h3>
             <div id="modal-content" class="monospace" style="font-size: 0.9rem; line-height: 1.6; color: var(--text);">
                 <!-- Injected via JS -->
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Reset Password Modal ───────────────────────────────────────────── -->
+<div id="reset-modal-overlay" class="action-modal-overlay" role="dialog" aria-modal="true">
+    <div class="action-modal-box monospace">
+        <button class="modal-close-x" onclick="closeResetPw()" aria-label="Close">&times;</button>
+        <h3 id="reset-modal-title">[ RESET PASSWORD ]</h3>
+
+        <form id="reset-pw-form" autocomplete="off">
+            <div class="form-group">
+                <label class="form-label" for="reset-new-pw" style="color:var(--accent-warning);">NEW PASSWORD <span style="color:var(--accent-danger);">*</span></label>
+                <input type="password" id="reset-new-pw" name="new_password"
+                       class="terminal-input" placeholder="Min 8 characters..."
+                       autocomplete="new-password" minlength="8" required
+                       style="border-bottom-color:rgba(255,182,39,0.4);">
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="reset-confirm-pw" style="color:var(--accent-warning);">CONFIRM PASSWORD <span style="color:var(--accent-danger);">*</span></label>
+                <input type="password" id="reset-confirm-pw" name="confirm_password"
+                       class="terminal-input" placeholder="Re-enter new password..."
+                       autocomplete="new-password" required
+                       style="border-bottom-color:rgba(255,182,39,0.4);">
+                <div id="reset-pw-hint" class="pw-hint"></div>
+            </div>
+            <div id="reset-modal-feedback" class="monospace" style="font-size:0.8rem; min-height:1.2em; margin-bottom:14px;"></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button type="submit" class="btn-terminal monospace"
+                        style="border-color:var(--accent-warning); color:var(--accent-warning);">
+                    COMMIT RESET
+                </button>
+                <button type="button" class="btn-terminal btn-secondary monospace" onclick="closeResetPw()">CANCEL</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ── Regenerate Login ID Modal ──────────────────────────────────────── -->
+<div id="regen-modal-overlay" class="action-modal-overlay" role="dialog" aria-modal="true">
+    <div class="action-modal-box monospace">
+        <button class="modal-close-x" onclick="closeRegenId()" aria-label="Close">&times;</button>
+        <h3 id="regen-modal-title">[ REGEN LOGIN ID ]</h3>
+
+        <!-- Confirmation step -->
+        <div id="regen-confirm-section">
+            <div style="font-size:0.85rem; line-height:1.7; color:var(--text); margin-bottom:14px;">
+                Current Login ID:
+                <span id="regen-old-id-display"
+                      style="color:var(--accent-secondary); letter-spacing:0.08em; display:inline-block; margin-left:6px;"></span>
+            </div>
+            <div style="font-size:0.8rem; color:var(--accent-warning); background:rgba(255,182,39,0.07);
+                        border:1px dashed rgba(255,182,39,0.3); border-radius:3px;
+                        padding:10px 14px; margin-bottom:18px; line-height:1.6;">
+                &gt; WARNING: The team will NOT be able to log in with the old ID after this change.<br>
+                &gt; Share the new Login ID with the team directly.
+            </div>
+            <div id="regen-modal-feedback" class="monospace" style="font-size:0.8rem; min-height:1.2em; margin-bottom:14px;"></div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                <button id="regen-confirm-btn" class="btn-terminal monospace"
+                        style="border-color:var(--accent-secondary); color:var(--accent-secondary);">
+                    GENERATE NEW ID
+                </button>
+                <button type="button" class="btn-terminal btn-secondary monospace" onclick="closeRegenId()">CANCEL</button>
+            </div>
+        </div>
+
+        <!-- Result step (shown after success) -->
+        <div id="regen-result-section" style="display:none;">
+            <div style="font-size:0.85rem; color:var(--text-muted); margin-bottom:4px;">
+                New Login ID for <strong id="regen-result-team-name" style="color:var(--text);"></strong>:
+            </div>
+            <div class="new-id-box" id="regen-new-id-value"></div>
+            <button id="copy-new-id-btn" class="copy-id-btn">[ COPY LOGIN ID ]</button>
+            <div style="font-size:0.75rem; color:var(--accent-warning); margin-top:12px; line-height:1.6;">
+                &gt; Share this new Login ID with the team — the old ID no longer works.
+            </div>
+            <div style="margin-top:16px;">
+                <button type="button" class="btn-terminal btn-secondary monospace" onclick="closeRegenId()">CLOSE</button>
             </div>
         </div>
     </div>
@@ -362,6 +516,144 @@ function closeDetails() {
 // Close modal on outside click
 document.getElementById('details-modal').addEventListener('click', function(e) {
     if (e.target === this) { closeDetails(); }
+});
+
+// ── Reset Password Modal ──────────────────────────────────────
+var _resetTeamId   = null;
+var _resetTeamName = null;
+
+function openResetPw(teamId, teamName) {
+    _resetTeamId   = teamId;
+    _resetTeamName = teamName;
+    document.getElementById('reset-modal-title').textContent = '[ RESET PASSWORD — ' + teamName + ' ]';
+    document.getElementById('reset-new-pw').value      = '';
+    document.getElementById('reset-confirm-pw').value  = '';
+    document.getElementById('reset-pw-hint').textContent = '';
+    document.getElementById('reset-pw-hint').style.color = '';
+    document.getElementById('reset-modal-feedback').textContent = '';
+    document.getElementById('reset-modal-overlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+    setTimeout(function() { document.getElementById('reset-new-pw').focus(); }, 80);
+}
+
+function closeResetPw() {
+    document.getElementById('reset-modal-overlay').classList.remove('open');
+    document.body.style.overflow = 'auto';
+}
+
+document.getElementById('reset-modal-overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeResetPw();
+});
+
+document.getElementById('reset-confirm-pw').addEventListener('input', function() {
+    var pw1 = document.getElementById('reset-new-pw').value;
+    var pw2 = this.value;
+    var hint = document.getElementById('reset-pw-hint');
+    if (!pw2) { hint.textContent = ''; return; }
+    if (pw1 === pw2) { hint.textContent = '✓ Passwords match'; hint.style.color = 'var(--accent)'; }
+    else             { hint.textContent = '✗ Passwords do not match'; hint.style.color = 'var(--accent-danger)'; }
+});
+
+document.getElementById('reset-pw-form').addEventListener('submit', function(e) {
+    e.preventDefault();
+    var pw1 = document.getElementById('reset-new-pw').value.trim();
+    var pw2 = document.getElementById('reset-confirm-pw').value.trim();
+    var fb  = document.getElementById('reset-modal-feedback');
+
+    if (!pw1 || pw1.length < 8) { fb.textContent = '✗ Password must be at least 8 characters.'; fb.style.color = 'var(--accent-danger)'; return; }
+    if (pw1 !== pw2)             { fb.textContent = '✗ Passwords do not match.';                 fb.style.color = 'var(--accent-danger)'; return; }
+
+    fb.textContent = 'Transmitting...'; fb.style.color = 'var(--text-muted)';
+
+    var body = new FormData();
+    body.append('new_password',     pw1);
+    body.append('confirm_password', pw2);
+
+    fetch('/admin/teams/' + _resetTeamId + '/reset_password', { method: 'POST', body: body })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.status === 'success') {
+            fb.textContent = '✓ ' + data.message;
+            fb.style.color = 'var(--accent)';
+            document.getElementById('reset-new-pw').value     = '';
+            document.getElementById('reset-confirm-pw').value = '';
+            setTimeout(closeResetPw, 1800);
+        } else {
+            fb.textContent = '✗ ' + data.message;
+            fb.style.color = 'var(--accent-danger)';
+        }
+    })
+    .catch(function() { fb.textContent = '✗ Network error. Try again.'; fb.style.color = 'var(--accent-danger)'; });
+});
+
+// ── Regenerate Login ID Modal ─────────────────────────────────
+var _regenTeamId   = null;
+var _regenTeamName = null;
+var _regenOldId    = null;
+
+function openRegenId(teamId, teamName, oldLoginId) {
+    _regenTeamId   = teamId;
+    _regenTeamName = teamName;
+    _regenOldId    = oldLoginId;
+    document.getElementById('regen-modal-title').textContent   = '[ REGEN LOGIN ID — ' + teamName + ' ]';
+    document.getElementById('regen-old-id-display').textContent = oldLoginId;
+    document.getElementById('regen-result-section').style.display  = 'none';
+    document.getElementById('regen-confirm-section').style.display = 'block';
+    document.getElementById('regen-modal-feedback').textContent = '';
+    document.getElementById('regen-modal-overlay').classList.add('open');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeRegenId() {
+    document.getElementById('regen-modal-overlay').classList.remove('open');
+    document.body.style.overflow = 'auto';
+}
+
+document.getElementById('regen-modal-overlay').addEventListener('click', function(e) {
+    if (e.target === this) closeRegenId();
+});
+
+document.getElementById('regen-confirm-btn').addEventListener('click', function() {
+    var fb = document.getElementById('regen-modal-feedback');
+    fb.textContent = 'Generating new Login ID...'; fb.style.color = 'var(--text-muted)';
+    this.disabled = true;
+
+    fetch('/admin/teams/' + _regenTeamId + '/regenerate_login_id', { method: 'POST' })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        if (data.status === 'success') {
+            fb.textContent = '';
+            document.getElementById('regen-new-id-value').textContent = data.new_login_id;
+            document.getElementById('regen-result-team-name').textContent = data.team_name;
+            document.getElementById('regen-confirm-section').style.display = 'none';
+            document.getElementById('regen-result-section').style.display  = 'block';
+        } else {
+            fb.textContent = '✗ ' + data.message; fb.style.color = 'var(--accent-danger)';
+            document.getElementById('regen-confirm-btn').disabled = false;
+        }
+    })
+    .catch(function() {
+        fb.textContent = '✗ Network error. Try again.'; fb.style.color = 'var(--accent-danger)';
+        document.getElementById('regen-confirm-btn').disabled = false;
+    });
+});
+
+document.getElementById('copy-new-id-btn').addEventListener('click', function() {
+    var id = document.getElementById('regen-new-id-value').textContent;
+    navigator.clipboard.writeText(id).then(function() {
+        var btn = document.getElementById('copy-new-id-btn');
+        btn.textContent = '✓ COPIED';
+        setTimeout(function() { btn.textContent = '[ COPY LOGIN ID ]'; }, 1500);
+    }).catch(function() {
+        // Fallback for older mobile browsers
+        var ta = document.createElement('textarea');
+        ta.value = id; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch(e) {}
+        document.body.removeChild(ta);
+        document.getElementById('copy-new-id-btn').textContent = '✓ COPIED';
+        setTimeout(function() { document.getElementById('copy-new-id-btn').textContent = '[ COPY LOGIN ID ]'; }, 1500);
+    });
 });
 </script>
 {% endblock %}

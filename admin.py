@@ -220,6 +220,65 @@ def delete_team(id):
     return redirect(url_for('admin.teams'))
 
 
+@admin_bp.route('/admin/teams/<int:id>/reset_password', methods=['POST'])
+@admin_required
+def reset_team_password(id):
+    db  = get_db()
+    team = db.teams.find_one({"id": id})
+    if not team:
+        return jsonify({"status": "error", "message": "Team not found."}), 404
+
+    new_password  = request.form.get('new_password', '').strip()
+    confirm       = request.form.get('confirm_password', '').strip()
+
+    if not new_password:
+        return jsonify({"status": "error", "message": "New password is required."}), 400
+    if len(new_password) < 8:
+        return jsonify({"status": "error", "message": "Password must be at least 8 characters."}), 400
+    if new_password != confirm:
+        return jsonify({"status": "error", "message": "Passwords do not match."}), 400
+
+    hashed = generate_password_hash(new_password)
+    try:
+        get_db()._c.table("teams").update({"password_hash": hashed}).eq("id", id).execute()
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"DB error: {e}"}), 500
+
+    return jsonify({
+        "status": "success",
+        "message": f"Password reset successfully for {team.get('team_name', 'team')}."
+    })
+
+
+@admin_bp.route('/admin/teams/<int:id>/regenerate_login_id', methods=['POST'])
+@admin_required
+def regenerate_team_login_id(id):
+    from auth import generate_unique_login_id
+    db   = get_db()
+    team = db.teams.find_one({"id": id})
+    if not team:
+        return jsonify({"status": "error", "message": "Team not found."}), 404
+
+    old_login_id = team.get('login_id') or team.get('username', '')
+    team_name    = team.get('team_name', '')
+
+    new_login_id = generate_unique_login_id(db, team_name)
+
+    try:
+        # username column = login_id storage (via _map_col mapping)
+        get_db()._c.table("teams").update({"username": new_login_id}).eq("id", id).execute()
+    except Exception as e:
+        return jsonify({"status": "error", "message": f"DB error: {e}"}), 500
+
+    return jsonify({
+        "status": "success",
+        "old_login_id": old_login_id,
+        "new_login_id": new_login_id,
+        "team_name":    team_name,
+        "message": f"Login ID regenerated for {team_name}: {old_login_id} → {new_login_id}"
+    })
+
+
 @admin_bp.route('/admin/teams/export', methods=['GET'])
 @admin_required
 def export_teams():
