@@ -49,6 +49,24 @@ def generate_unique_login_id(db, team_name: str) -> str:
 # Decorators
 # ---------------------------------------------------------------------------
 
+def get_valid_team_session():
+    """Verify session['team_id'] corresponds to an existing, non-banned team in DB.
+    Clears session and returns None if missing, invalid, banned, or DB check fails."""
+    team_id = session.get('team_id')
+    if not team_id:
+        return None
+    try:
+        db = get_db()
+        team = db.teams.find_one({"id": team_id})
+        if not team or team.get("is_banned", False):
+            session.clear()
+            return None
+        return team
+    except Exception as e:
+        print(f"[ERROR] Session verification failed: {e}")
+        return None
+
+
 def login_required(f):
     @wraps(f)
     def decorated_function(*args, **kwargs):
@@ -68,8 +86,10 @@ def login_required(f):
                 session.clear()
                 flash("Your team has been banned from the competition.", "danger")
                 return redirect(url_for('auth.login'))
-        except Exception:
-            pass
+        except Exception as e:
+            print(f"[ERROR] login_required DB check failed: {e}")
+            flash("Unable to verify session. Please log in again.", "warning")
+            return redirect(url_for('auth.login'))
         return f(*args, **kwargs)
     return decorated_function
 
@@ -115,7 +135,7 @@ def api_generate_login_id():
 def register():
     if not database.db_connected:
         return redirect(url_for('db_error'))
-    if 'team_id' in session:
+    if get_valid_team_session():
         return redirect(url_for('dashboard'))
 
     if request.method == 'POST':
@@ -236,7 +256,7 @@ def register():
 def login():
     if not database.db_connected:
         return redirect(url_for('db_error'))
-    if 'team_id' in session:
+    if get_valid_team_session():
         return redirect(url_for('dashboard'))
 
     if request.method == 'POST':

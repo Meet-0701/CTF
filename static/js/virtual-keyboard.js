@@ -10,20 +10,28 @@
   function isMobileDevice() {
     var hasTouch =
       (typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 0) ||
-      ('ontouchstart' in window);
+      ('ontouchstart' in window) ||
+      (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
     if (!hasTouch) return false;
 
     var uaMobile = false;
     if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') {
       uaMobile = navigator.userAgentData.mobile;
     } else {
-      uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(
+      uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Tablet|Silk|Kindle/i.test(
         navigator.userAgent || ''
       );
     }
 
-    var narrowViewport = window.innerWidth <= 900;
-    return hasTouch && (uaMobile || narrowViewport);
+    var narrowViewport = window.innerWidth <= 1024;
+    var result = Boolean(hasTouch && (uaMobile || narrowViewport));
+    console.log('[vkbd] isMobile:', result, {
+      hasTouch: hasTouch,
+      maxTouchPoints: navigator.maxTouchPoints,
+      uaMobile: uaMobile,
+      width: window.innerWidth
+    });
+    return result;
   }
 
   // Exit immediately on desktop/laptop — zero DOM, zero listeners, physical keyboard only
@@ -354,10 +362,6 @@
     if (!isEligibleInput(input) || input.dataset.vkbdAttached === '1') return;
     input.dataset.vkbdAttached = '1';
     input.setAttribute('inputmode', 'none');
-
-    input.addEventListener('focus', function () {
-      openKeyboard(input);
-    });
   }
 
   function scanInputs(root) {
@@ -382,18 +386,32 @@
       observer.observe(document.body, { childList: true, subtree: true });
     }
 
+    // Event delegation: catches ALL existing and dynamically-added inputs on focus
+    document.addEventListener('focusin', function (e) {
+      if (isEligibleInput(e.target)) {
+        attachToInput(e.target);
+        openKeyboard(e.target);
+      }
+    });
+
+    // Also reopen if user taps an already-focused input after closing the keyboard
+    document.addEventListener('click', function (e) {
+      if (isEligibleInput(e.target)) {
+        attachToInput(e.target);
+        if (!panel || !panel.classList.contains('open') || activeInput !== e.target) {
+          openKeyboard(e.target);
+        }
+        return;
+      }
+      if (!panel || !panel.classList.contains('open')) return;
+      if (panel.contains(e.target)) return;
+      closeKeyboard();
+    });
+
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && panel && panel.classList.contains('open')) {
         closeKeyboard();
       }
-    });
-
-    // Close when tapping outside the keyboard panel and outside any eligible input
-    document.addEventListener('click', function (e) {
-      if (!panel || !panel.classList.contains('open')) return;
-      if (panel.contains(e.target)) return;
-      if (e.target === activeInput || isEligibleInput(e.target)) return;
-      closeKeyboard();
     });
   });
 })();

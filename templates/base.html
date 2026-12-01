@@ -27,6 +27,8 @@
                 <a href="{{ url_for('challenges.list_challenges') }}" class="{% if request.path == url_for('challenges.list_challenges') %}active{% endif %}">Challenges</a>
                 <a href="{{ url_for('scoreboard') }}" class="{% if request.path == url_for('scoreboard') %}active{% endif %}">Scoreboard</a>
                 <a href="{{ url_for('tools') }}" class="{% if request.path == url_for('tools') %}active{% endif %}">Tools</a>
+                <a href="{{ url_for('profile') }}" class="{% if request.path == url_for('profile') %}active{% endif %}">Profile</a>
+                <a href="{{ url_for('auth.logout') }}" style="color: var(--accent-danger);">Logout</a>
             </nav>
             
             <div class="nav-right">

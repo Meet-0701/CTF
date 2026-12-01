@@ -25,7 +25,7 @@ app.config['SESSION_COOKIE_PATH'] = '/'
 app.config['SESSION_REFRESH_EACH_REQUEST'] = True
 
 # Register Blueprints
-from auth import auth_bp, login_required
+from auth import auth_bp, login_required, get_valid_team_session
 from challenges import challenges_bp
 from admin import admin_bp
 from challenge_sites import challenge_sites_bp
@@ -72,7 +72,7 @@ def admin_redirect():
 
 @app.route('/')
 def index():
-    if 'team_id' in session:
+    if get_valid_team_session():
         return redirect(url_for('dashboard'))
     return redirect(url_for('auth.login'))
 
