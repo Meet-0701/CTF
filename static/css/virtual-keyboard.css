@@ -1,5 +1,6 @@
 /* ==========================================================================
-   Universal On-Screen Full PC QWERTY Virtual Keyboard (Terminal Noir Theme)
+   Universal On-Screen Complete Laptop Virtual Keyboard (Terminal Noir Theme)
+   3 Switchable Panels: MAIN (ABC), NAV, NUMPAD (123).
    Rendered ONLY when virtual-keyboard.js detects a mobile/touch device.
    Uses only existing CSS variables & fonts from styles.css.
    ========================================================================== */
@@ -48,7 +49,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 2px 4px 4px;
+  gap: 6px;
+  padding: 2px 4px 5px;
   border-bottom: 1px solid var(--border-color);
   font-size: 0.7rem;
   color: var(--text-muted);
@@ -56,40 +58,64 @@
 
 .vkbd-target-label {
   color: var(--accent);
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 72%;
+  flex: 1 1 auto;
+  min-width: 0;
 }
 
+.vkbd-topbar-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.vkbd-tab-btn,
 .vkbd-close-btn {
   background: transparent;
   border: 1px solid var(--border-color);
   color: var(--text-primary);
   font-family: inherit;
   font-size: 0.68rem;
-  padding: 3px 8px;
+  font-weight: 600;
+  padding: 4px 8px;
+  min-height: 28px;
   cursor: pointer;
   border-radius: 2px;
+  touch-action: manipulation;
   transition: all 0.15s ease;
 }
 
-.vkbd-close-btn:hover {
+.vkbd-tab-btn.active {
+  background: rgba(0, 255, 178, 0.14);
   border-color: var(--accent);
   color: var(--accent);
+  box-shadow: 0 0 8px var(--accent-glow);
+}
+
+body.admin-theme .vkbd-tab-btn.active {
+  background: rgba(255, 182, 39, 0.16);
+}
+
+.vkbd-close-btn {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(0, 255, 178, 0.08);
 }
 
 .vkbd-rows {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 3px;
 }
 
 .vkbd-row {
   display: flex;
   justify-content: center;
-  gap: 3px;
+  gap: 2px;
   width: 100%;
 }
 
@@ -97,13 +123,13 @@
   position: relative;
   flex: 1 1 0;
   min-width: 0;
-  height: 38px;
+  height: 36px;
   background: var(--surface-bg);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
   border-radius: 3px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
@@ -132,7 +158,7 @@ body.admin-theme .vkbd-key:hover {
   transform: scale(0.95);
 }
 
-/* Dual-legend PC keys (1/!, -/_, [/ {, etc.) */
+/* Dual-legend PC keys */
 .vkbd-key-dual {
   flex-direction: column;
   justify-content: center;
@@ -141,23 +167,29 @@ body.admin-theme .vkbd-key:hover {
 }
 
 .vkbd-key-dual .vkbd-sub {
-  font-size: 0.52rem;
+  font-size: 0.5rem;
   color: var(--text-muted);
   line-height: 1;
   margin-bottom: 1px;
 }
 
 .vkbd-key-dual .vkbd-main {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   line-height: 1.05;
 }
 
 /* Modifier & Function Keys */
 .vkbd-key-fn {
-  flex: 1.4 1 0;
-  font-size: 0.65rem;
+  flex: 1.35 1 0;
+  font-size: 0.62rem;
   color: var(--accent-secondary);
   border-color: rgba(45, 212, 255, 0.25);
+}
+
+.vkbd-key-esc,
+.vkbd-key-tab0 {
+  flex: 1 1 0;
+  height: 30px;
 }
 
 .vkbd-key-bksp {
@@ -166,15 +198,20 @@ body.admin-theme .vkbd-key:hover {
 }
 
 .vkbd-key-tab {
-  flex: 1.35 1 0;
+  flex: 1.3 1 0;
 }
 
 .vkbd-key-caps {
-  flex: 1.5 1 0;
+  flex: 1.45 1 0;
 }
 
 .vkbd-key-shift {
-  flex: 1.75 1 0;
+  flex: 1.7 1 0;
+}
+
+.vkbd-key-mod {
+  flex: 1.05 1 0;
+  font-size: 0.56rem;
 }
 
 .vkbd-key-fn.active {
@@ -185,8 +222,9 @@ body.admin-theme .vkbd-key:hover {
 }
 
 .vkbd-key-status {
-  flex: 2.2 1 0;
-  font-size: 0.62rem;
+  flex: 2 1 0;
+  height: 30px;
+  font-size: 0.6rem;
   color: var(--text-muted);
   border-style: dashed;
   cursor: default;
@@ -199,28 +237,28 @@ body.admin-theme .vkbd-key:hover {
 }
 
 .vkbd-key-space {
-  flex: 6 1 0;
-  font-size: 0.72rem;
+  flex: 4.2 1 0;
+  font-size: 0.68rem;
   letter-spacing: 1px;
   color: var(--text-muted);
 }
 
 .vkbd-key-done {
-  flex: 1.85 1 0;
+  flex: 1.75 1 0;
   background: rgba(0, 255, 178, 0.12);
   border-color: var(--accent);
   color: var(--accent);
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 700;
   letter-spacing: 0.3px;
 }
 
 .vkbd-key-enter {
-  flex: 1.7 1 0;
+  flex: 1.65 1 0;
 }
 
 .vkbd-key-done-btn {
-  flex: 2.2 1 0;
+  flex: 1.5 1 0;
 }
 
 body.admin-theme .vkbd-key-done {
@@ -230,6 +268,67 @@ body.admin-theme .vkbd-key-done {
 .vkbd-key-done:hover {
   background: var(--accent);
   color: var(--base-bg);
+}
+
+/* Panel 2: Navigation Cluster Grid (4 rows x 3 cols) */
+.vkbd-nav-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  max-width: 340px;
+  width: 100%;
+  margin: 4px auto;
+}
+
+.vkbd-nav-grid .vkbd-key {
+  height: 44px;
+  font-size: 0.85rem;
+}
+
+.vkbd-key-nav {
+  font-size: 1.1rem !important;
+  color: var(--accent);
+  border-color: var(--border-color-glow);
+}
+
+.vkbd-key-del {
+  color: #ff6b81;
+  border-color: rgba(255, 59, 92, 0.35);
+}
+
+.vkbd-key-blank {
+  height: 44px;
+  visibility: hidden;
+}
+
+/* Panel 3: Numpad Cluster Grid (4 cols x 5 rows) */
+.vkbd-numpad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: 42px;
+  gap: 5px;
+  max-width: 340px;
+  width: 100%;
+  margin: 4px auto;
+}
+
+.vkbd-numpad-grid .vkbd-key {
+  height: 100%;
+  font-size: 0.95rem;
+}
+
+.vkbd-num-plus {
+  grid-row: span 2;
+  color: var(--accent-secondary);
+}
+
+.vkbd-num-enter {
+  grid-row: span 2;
+  font-size: 0.72rem !important;
+}
+
+.vkbd-num-zero {
+  grid-column: span 2;
 }
 
 @media (max-width: 480px) {
@@ -242,22 +341,32 @@ body.admin-theme .vkbd-key-done {
   }
 
   .vkbd-key {
-    height: 35px;
-    font-size: 0.72rem;
+    height: 34px;
+    font-size: 0.7rem;
     padding: 0 1px;
   }
 
+  .vkbd-key-esc,
+  .vkbd-key-tab0,
+  .vkbd-key-status {
+    height: 28px;
+  }
+
   .vkbd-key-dual .vkbd-sub {
-    font-size: 0.48rem;
+    font-size: 0.45rem;
   }
 
   .vkbd-key-dual .vkbd-main {
-    font-size: 0.7rem;
+    font-size: 0.68rem;
   }
 
   .vkbd-key-fn,
   .vkbd-key-done,
   .vkbd-key-status {
-    font-size: 0.56rem;
+    font-size: 0.54rem;
+  }
+
+  .vkbd-key-mod {
+    font-size: 0.48rem;
   }
 }
