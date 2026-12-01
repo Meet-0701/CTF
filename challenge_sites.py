@@ -33,6 +33,7 @@ BASE_HTML = """
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ title }}</title>
     <style>
         :root {
@@ -43,12 +44,20 @@ BASE_HTML = """
             --text-muted: #7d8a9e;
             --border-color: rgba(0, 255, 178, 0.15);
         }
+        *, *::before, *::after {
+            box-sizing: border-box;
+        }
+        html, body {
+            max-width: 100%;
+            overflow-x: hidden;
+        }
         body {
             background-color: var(--bg-color);
             color: var(--text);
             font-family: 'Courier New', Courier, monospace;
             padding: 40px;
             max-width: 800px;
+            width: 100%;
             margin: 0 auto;
         }
         .container {
@@ -57,12 +66,19 @@ BASE_HTML = """
             padding: 30px;
             box-shadow: 0 0 20px rgba(0, 255, 178, 0.05);
             border-radius: 4px;
+            max-width: 100%;
+            overflow-wrap: break-word;
+            word-wrap: break-word;
         }
         h1, h2, h3 {
             color: var(--accent);
             border-bottom: 1px solid var(--border-color);
             padding-bottom: 10px;
+            word-break: break-word;
         }
+        h1 { font-size: clamp(1.2rem, 4.5vw, 1.9rem); }
+        h2 { font-size: clamp(1.05rem, 4vw, 1.5rem); }
+        h3 { font-size: clamp(0.95rem, 3.5vw, 1.25rem); }
         p {
             line-height: 1.6;
         }
@@ -71,12 +87,17 @@ BASE_HTML = """
             color: var(--accent);
             border: 1px solid var(--accent);
             padding: 10px 20px;
+            min-height: 44px;
             font-family: inherit;
             cursor: pointer;
             text-decoration: none;
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             margin-top: 15px;
             transition: all 0.2s ease;
+            max-width: 100%;
+            text-align: center;
         }
         .terminal-btn:hover {
             background: rgba(0, 255, 178, 0.1);
@@ -87,10 +108,12 @@ BASE_HTML = """
             border: 1px solid var(--border-color);
             color: #fff;
             padding: 10px;
+            min-height: 44px;
             font-family: inherit;
             width: 100%;
             box-sizing: border-box;
             margin-bottom: 15px;
+            max-width: 100%;
         }
         .terminal-input:focus {
             outline: none;
@@ -101,6 +124,9 @@ BASE_HTML = """
             border-left: 4px solid var(--accent);
             padding: 15px;
             margin: 15px 0;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            max-width: 100%;
         }
         .alert-error {
             background: rgba(255, 59, 92, 0.1);
@@ -114,22 +140,58 @@ BASE_HTML = """
             text-align: center;
             font-weight: bold;
             margin-top: 20px;
-            font-size: 1.1rem;
+            font-size: clamp(0.85rem, 3.5vw, 1.1rem);
             color: #fff;
+            word-break: break-all;
+            overflow-wrap: anywhere;
+            max-width: 100%;
+        }
+        .table-wrap {
+            width: 100%;
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin-top: 20px;
         }
         table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 20px;
         }
         th, td {
             border: 1px solid var(--border-color);
             padding: 12px;
             text-align: left;
+            word-break: break-word;
         }
         th {
             background: rgba(0, 255, 178, 0.05);
             color: var(--accent);
+        }
+        @media (max-width: 768px) {
+            body {
+                padding: 16px 12px;
+            }
+            .container {
+                padding: 20px 14px;
+            }
+            .terminal-input {
+                font-size: 16px;
+            }
+            th, td {
+                padding: 8px 10px;
+                font-size: 0.85rem;
+            }
+        }
+        @media (max-width: 480px) {
+            body {
+                padding: 10px 8px;
+            }
+            .container {
+                padding: 16px 12px;
+            }
+            .terminal-btn {
+                width: 100%;
+            }
         }
     </style>
 </head>
@@ -308,10 +370,10 @@ def vulnerable_search():
     if search and not error_msg:
         body += "<h3>Search Results:</h3>"
         if results:
-            body += "<table><tr><th>ID</th><th>Name</th><th>Price ($)</th><th>Notes</th></tr>"
+            body += "<div class=\"table-wrap\"><table><tr><th>ID</th><th>Name</th><th>Price ($)</th><th>Notes</th></tr>"
             for row in results:
                 body += f"<tr><td>{row['id']}</td><td>{row['name']}</td><td>{row['price']}</td><td>{row['secret_notes']}</td></tr>"
-            body += "</table>"
+            body += "</table></div>"
         else:
             body += "<p>No products matched your search.</p>"
             
