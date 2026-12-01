@@ -1,8 +1,9 @@
 /**
- * Universal On-Screen Virtual Keyboard (Terminal Noir Theme)
+ * Universal On-Screen Full PC QWERTY Virtual Keyboard (Terminal Noir Theme)
  * - Automatic device detection (mobile/touch only — never loads on desktop/laptop).
- * - No manual trigger icons; auto-opens on input focus.
- * - Full PC-style QWERTY layout with Shift, Caps Lock, Backspace, Enter/Done, Space.
+ * - Pure event delegation on document (focusin / touchstart / click) so dynamically
+ *   mounted inputs (challenge flag modal, dynamic registration fields, etc.) work automatically.
+ * - Full 5-row PC QWERTY layout with Shift (one-shot), Caps Lock, Tab, Backspace, Enter, Space, Done.
  */
 (function () {
   'use strict';
@@ -24,49 +25,45 @@
     }
 
     var narrowViewport = window.innerWidth <= 1024;
-    var result = Boolean(hasTouch && (uaMobile || narrowViewport));
-    console.log('[vkbd] isMobile:', result, {
-      hasTouch: hasTouch,
-      maxTouchPoints: navigator.maxTouchPoints,
-      uaMobile: uaMobile,
-      width: window.innerWidth
-    });
-    return result;
+    return Boolean(hasTouch && (uaMobile || narrowViewport));
   }
 
   // Exit immediately on desktop/laptop — zero DOM, zero listeners, physical keyboard only
   if (!isMobileDevice()) return;
 
-  // PC-style QWERTY rows: [normal, shifted] for dual keys, or action token strings
+  // Full 5-row PC QWERTY layout
   var ROWS = [
+    // Row 1: ` 1 2 3 4 5 6 7 8 9 0 - = Backspace
     [
       ['`', '~'], ['1', '!'], ['2', '@'], ['3', '#'], ['4', '$'], ['5', '%'],
       ['6', '^'], ['7', '&'], ['8', '*'], ['9', '('], ['0', ')'], ['-', '_'],
       ['=', '+'], { token: 'BACKSPACE', label: '⌫', cls: 'vkbd-key-fn vkbd-key-bksp', aria: 'Backspace' }
     ],
+    // Row 2: Tab q w e r t y u i o p [ ] \
     [
+      { token: 'TAB', label: 'TAB', cls: 'vkbd-key-fn vkbd-key-tab', aria: 'Next field' },
       'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p',
       ['[', '{'], [']', '}'], ['\\', '|']
     ],
+    // Row 3: Caps a s d f g h j k l ; ' Enter
     [
       { token: 'CAPS', label: 'CAPS', cls: 'vkbd-key-fn vkbd-key-caps', aria: 'Caps Lock' },
       'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
       [';', ':'], ["'", '"'],
-      { token: 'DONE', label: 'ENTER ↵', cls: 'vkbd-key-done vkbd-key-enter', aria: 'Done typing' }
+      { token: 'DONE', label: 'ENTER ↵', cls: 'vkbd-key-done vkbd-key-enter', aria: 'Enter / Done' }
     ],
+    // Row 4: Shift z x c v b n m , . / Shift
     [
       { token: 'SHIFT', label: '⇧ SHIFT', cls: 'vkbd-key-fn vkbd-key-shift', aria: 'Shift' },
       'z', 'x', 'c', 'v', 'b', 'n', 'm',
       [',', '<'], ['.', '>'], ['/', '?'],
-      { token: 'SHIFT', label: '⇧', cls: 'vkbd-key-fn vkbd-key-shift-r', aria: 'Shift' }
+      { token: 'SHIFT', label: '⇧ SHIFT', cls: 'vkbd-key-fn vkbd-key-shift', aria: 'Shift' }
     ],
+    // Row 5: Shift/Caps status indicator + Space bar + Done
     [
-      { token: '{', label: '{', cls: 'vkbd-key-flag', aria: 'Left brace' },
-      { token: '}', label: '}', cls: 'vkbd-key-flag', aria: 'Right brace' },
-      { token: '_', label: '_', cls: 'vkbd-key-flag', aria: 'Underscore' },
+      { token: 'STATUS', label: 'ABC', cls: 'vkbd-key-status', aria: 'Shift and Caps state' },
       { token: 'SPACE', label: 'SPACE', cls: 'vkbd-key-space', aria: 'Space' },
-      { token: '-', label: '-', cls: 'vkbd-key-sym', aria: 'Hyphen' },
-      { token: 'DONE', label: '✓ DONE', cls: 'vkbd-key-done', aria: 'Close keyboard' }
+      { token: 'DONE', label: '✓ DONE', cls: 'vkbd-key-done vkbd-key-done-btn', aria: 'Close keyboard' }
     ]
   ];
 
@@ -81,11 +78,11 @@
 
   function isEligibleInput(el) {
     if (!el || el.tagName !== 'INPUT') return false;
-    if (el.dataset.vkbd === 'false') return false;
+    if (el.dataset && el.dataset.vkbd === 'false') return false;
     if (el.disabled || el.readOnly) return false;
     if (el.closest && el.closest('.vkbd-panel')) return false;
     var type = (el.getAttribute('type') || 'text').toLowerCase();
-    if (el.dataset.vkbd === 'true') return true;
+    if (el.dataset && el.dataset.vkbd === 'true') return true;
     return type === 'text' || type === 'password' || type === 'email' || type === 'tel' || type === 'search';
   }
 
@@ -129,18 +126,20 @@
     panel.appendChild(inner);
     document.body.appendChild(panel);
 
-    // Prevent stealing focus from active input when tapping keys
+    // Prevent stealing focus from active input when pressing keyboard buttons
     panel.addEventListener('mousedown', function (e) {
       if (e.target.closest && e.target.closest('button')) e.preventDefault();
     });
-    panel.addEventListener('touchstart', function (e) {
-      if (e.target.closest && e.target.closest('button')) {
-        // Keep focus on activeInput; trigger click cleanly without blur
-      }
-    }, { passive: true });
 
     renderKeys();
     return panel;
+  }
+
+  function getStatusText() {
+    if (isShift && isCaps) return 'SHIFT+CAPS';
+    if (isShift) return 'SHIFT: ON';
+    if (isCaps) return 'CAPS: ON';
+    return 'LOWER';
   }
 
   function renderKeys() {
@@ -157,9 +156,8 @@
 
         if (typeof item === 'string') {
           var upper = (isShift !== isCaps); // XOR: Shift inverts Caps Lock for letters
-          var ch = upper ? item.toUpperCase() : item;
           btn.className = 'vkbd-key';
-          btn.textContent = ch;
+          btn.textContent = upper ? item.toUpperCase() : item;
           btn.dataset.token = item;
           btn.dataset.kind = 'alpha';
         } else if (Array.isArray(item)) {
@@ -181,12 +179,13 @@
           btn.appendChild(priSpan);
         } else {
           btn.className = 'vkbd-key ' + (item.cls || '');
-          btn.textContent = item.label;
+          btn.textContent = item.token === 'STATUS' ? getStatusText() : item.label;
           btn.dataset.token = item.token;
           btn.dataset.kind = 'special';
           if (item.aria) btn.setAttribute('aria-label', item.aria);
           if (item.token === 'SHIFT' && isShift) btn.classList.add('active');
           if (item.token === 'CAPS' && isCaps) btn.classList.add('active');
+          if (item.token === 'STATUS' && (isShift || isCaps)) btn.classList.add('active');
         }
 
         btn.addEventListener('click', function (e) {
@@ -202,13 +201,29 @@
     });
   }
 
+  function focusNextInput() {
+    if (!activeInput) return;
+    var all = Array.prototype.slice.call(document.querySelectorAll('input')).filter(function (el) {
+      return isEligibleInput(el) && el.offsetParent !== null;
+    });
+    var idx = all.indexOf(activeInput);
+    if (idx !== -1 && idx + 1 < all.length) {
+      all[idx + 1].focus();
+    }
+  }
+
   function handleButtonPress(btn) {
     var kind = btn.dataset.kind;
     var token = btn.dataset.token;
 
     if (kind === 'special') {
+      if (token === 'STATUS') return;
       if (token === 'DONE') {
         closeKeyboard();
+        return;
+      }
+      if (token === 'TAB') {
+        focusNextInput();
         return;
       }
       if (token === 'SHIFT') {
@@ -322,6 +337,10 @@
     }
     createPanel();
 
+    if (input.getAttribute('inputmode') !== 'none') {
+      input.setAttribute('inputmode', 'none');
+    }
+
     activeInput = input;
     targetLabel.textContent = getFieldLabel(input);
     panel.style.display = 'block';
@@ -358,60 +377,34 @@
     }, 230);
   }
 
-  function attachToInput(input) {
-    if (!isEligibleInput(input) || input.dataset.vkbdAttached === '1') return;
-    input.dataset.vkbdAttached = '1';
-    input.setAttribute('inputmode', 'none');
-  }
-
-  function scanInputs(root) {
-    var scope = root || document;
-    var inputs = scope.querySelectorAll('input');
-    inputs.forEach(attachToInput);
-  }
-
-  document.addEventListener('DOMContentLoaded', function () {
-    scanInputs(document);
-
-    if (typeof MutationObserver !== 'undefined') {
-      var observer = new MutationObserver(function (mutations) {
-        mutations.forEach(function (m) {
-          m.addedNodes.forEach(function (node) {
-            if (node.nodeType !== 1) return;
-            if (node.tagName === 'INPUT') attachToInput(node);
-            else if (node.querySelectorAll) scanInputs(node);
-          });
-        });
-      });
-      observer.observe(document.body, { childList: true, subtree: true });
+  // Pure event delegation on document (captures all static + dynamically inserted inputs)
+  document.addEventListener('touchstart', function (e) {
+    if (isEligibleInput(e.target) && e.target.getAttribute('inputmode') !== 'none') {
+      e.target.setAttribute('inputmode', 'none');
     }
+  }, { passive: true, capture: true });
 
-    // Event delegation: catches ALL existing and dynamically-added inputs on focus
-    document.addEventListener('focusin', function (e) {
-      if (isEligibleInput(e.target)) {
-        attachToInput(e.target);
+  document.addEventListener('focusin', function (e) {
+    if (isEligibleInput(e.target)) {
+      openKeyboard(e.target);
+    }
+  });
+
+  document.addEventListener('click', function (e) {
+    if (isEligibleInput(e.target)) {
+      if (!panel || !panel.classList.contains('open') || activeInput !== e.target) {
         openKeyboard(e.target);
       }
-    });
+      return;
+    }
+    if (!panel || !panel.classList.contains('open')) return;
+    if (panel.contains(e.target)) return;
+    closeKeyboard();
+  });
 
-    // Also reopen if user taps an already-focused input after closing the keyboard
-    document.addEventListener('click', function (e) {
-      if (isEligibleInput(e.target)) {
-        attachToInput(e.target);
-        if (!panel || !panel.classList.contains('open') || activeInput !== e.target) {
-          openKeyboard(e.target);
-        }
-        return;
-      }
-      if (!panel || !panel.classList.contains('open')) return;
-      if (panel.contains(e.target)) return;
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && panel && panel.classList.contains('open')) {
       closeKeyboard();
-    });
-
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape' && panel && panel.classList.contains('open')) {
-        closeKeyboard();
-      }
-    });
+    }
   });
 })();
