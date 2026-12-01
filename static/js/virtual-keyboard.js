@@ -1,104 +1,135 @@
 /**
  * Universal On-Screen Virtual Keyboard (Terminal Noir Theme)
- * Auto-attaches to text/password/email/tel/search inputs and [data-vkbd="true"].
- * Opens ONLY on explicit trigger button click (never on focus).
+ * - Automatic device detection (mobile/touch only — never loads on desktop/laptop).
+ * - No manual trigger icons; auto-opens on input focus.
+ * - Full PC-style QWERTY layout with Shift, Caps Lock, Backspace, Enter/Done, Space.
  */
 (function () {
   'use strict';
 
-  const KEYBOARD_SVG =
-    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-    '<rect x="2" y="5" width="20" height="14" rx="2"/>' +
-    '<line x1="6" y1="9" x2="6.01" y2="9"/>' +
-    '<line x1="10" y1="9" x2="10.01" y2="9"/>' +
-    '<line x1="14" y1="9" x2="14.01" y2="9"/>' +
-    '<line x1="18" y1="9" x2="18.01" y2="9"/>' +
-    '<line x1="6" y1="13" x2="6.01" y2="13"/>' +
-    '<line x1="10" y1="13" x2="10.01" y2="13"/>' +
-    '<line x1="14" y1="13" x2="14.01" y2="13"/>' +
-    '<line x1="18" y1="13" x2="18.01" y2="13"/>' +
-    '<line x1="7" y1="16" x2="17" y2="16"/>' +
-    '</svg>';
+  function isMobileDevice() {
+    var hasTouch =
+      (typeof navigator.maxTouchPoints === 'number' && navigator.maxTouchPoints > 0) ||
+      ('ontouchstart' in window);
+    if (!hasTouch) return false;
 
-  const NUM_ROW = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+    var uaMobile = false;
+    if (navigator.userAgentData && typeof navigator.userAgentData.mobile === 'boolean') {
+      uaMobile = navigator.userAgentData.mobile;
+    } else {
+      uaMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile/i.test(
+        navigator.userAgent || ''
+      );
+    }
 
-  const ALPHA_ROWS = [
-    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
-    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
-    ['SHIFT', 'z', 'x', 'c', 'v', 'b', 'n', 'm', 'BACKSPACE'],
-    ['SYM', '{', '}', '_', 'SPACE', '-', '/', 'DONE']
+    var narrowViewport = window.innerWidth <= 900;
+    return hasTouch && (uaMobile || narrowViewport);
+  }
+
+  // Exit immediately on desktop/laptop — zero DOM, zero listeners, physical keyboard only
+  if (!isMobileDevice()) return;
+
+  // PC-style QWERTY rows: [normal, shifted] for dual keys, or action token strings
+  var ROWS = [
+    [
+      ['`', '~'], ['1', '!'], ['2', '@'], ['3', '#'], ['4', '$'], ['5', '%'],
+      ['6', '^'], ['7', '&'], ['8', '*'], ['9', '('], ['0', ')'], ['-', '_'],
+      ['=', '+'], { token: 'BACKSPACE', label: '⌫', cls: 'vkbd-key-fn vkbd-key-bksp', aria: 'Backspace' }
+    ],
+    [
+      'q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p',
+      ['[', '{'], [']', '}'], ['\\', '|']
+    ],
+    [
+      { token: 'CAPS', label: 'CAPS', cls: 'vkbd-key-fn vkbd-key-caps', aria: 'Caps Lock' },
+      'a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l',
+      [';', ':'], ["'", '"'],
+      { token: 'DONE', label: 'ENTER ↵', cls: 'vkbd-key-done vkbd-key-enter', aria: 'Done typing' }
+    ],
+    [
+      { token: 'SHIFT', label: '⇧ SHIFT', cls: 'vkbd-key-fn vkbd-key-shift', aria: 'Shift' },
+      'z', 'x', 'c', 'v', 'b', 'n', 'm',
+      [',', '<'], ['.', '>'], ['/', '?'],
+      { token: 'SHIFT', label: '⇧', cls: 'vkbd-key-fn vkbd-key-shift-r', aria: 'Shift' }
+    ],
+    [
+      { token: '{', label: '{', cls: 'vkbd-key-flag', aria: 'Left brace' },
+      { token: '}', label: '}', cls: 'vkbd-key-flag', aria: 'Right brace' },
+      { token: '_', label: '_', cls: 'vkbd-key-flag', aria: 'Underscore' },
+      { token: 'SPACE', label: 'SPACE', cls: 'vkbd-key-space', aria: 'Space' },
+      { token: '-', label: '-', cls: 'vkbd-key-sym', aria: 'Hyphen' },
+      { token: 'DONE', label: '✓ DONE', cls: 'vkbd-key-done', aria: 'Close keyboard' }
+    ]
   ];
 
-  const SYM_ROWS = [
-    ['!', '@', '#', '$', '%', '^', '&', '*', '(', ')'],
-    ['[', ']', '{', '}', '<', '>', '=', '+', '_', '-'],
-    ['ALPHA', '\\', '|', ':', ';', '"', "'", '?', 'BACKSPACE'],
-    ['ALPHA', '.', ',', '~', 'SPACE', '`', '/', 'DONE']
-  ];
-
-  let activeInput = null;
-  let activeTrigger = null;
-  let isShift = false;
-  let isSymbols = false;
-  let panel = null;
-  let rowsContainer = null;
-  let targetLabel = null;
-  let savedBodyPaddingBottom = '';
+  var activeInput = null;
+  var isShift = false;
+  var isCaps = false;
+  var panel = null;
+  var rowsContainer = null;
+  var targetLabel = null;
+  var savedBodyPaddingBottom = '';
+  var closeTimer = null;
 
   function isEligibleInput(el) {
     if (!el || el.tagName !== 'INPUT') return false;
     if (el.dataset.vkbd === 'false') return false;
     if (el.disabled || el.readOnly) return false;
-    if (el.closest('.vkbd-panel')) return false;
-    const type = (el.getAttribute('type') || 'text').toLowerCase();
+    if (el.closest && el.closest('.vkbd-panel')) return false;
+    var type = (el.getAttribute('type') || 'text').toLowerCase();
     if (el.dataset.vkbd === 'true') return true;
-    return ['text', 'password', 'email', 'tel', 'search'].includes(type);
+    return type === 'text' || type === 'password' || type === 'email' || type === 'tel' || type === 'search';
   }
 
   function createPanel() {
     if (panel) return panel;
 
     panel = document.createElement('div');
-    panel.className = 'vkbd-panel';
+    panel.className = 'vkbd-panel vkbd-pc-layout';
     panel.setAttribute('role', 'dialog');
-    panel.setAttribute('aria-label', 'On-screen virtual keyboard');
+    panel.setAttribute('aria-label', 'On-screen PC virtual keyboard');
     panel.setAttribute('aria-hidden', 'true');
 
-    const inner = document.createElement('div');
+    var inner = document.createElement('div');
     inner.className = 'vkbd-inner';
 
-    const topbar = document.createElement('div');
+    var topbar = document.createElement('div');
     topbar.className = 'vkbd-topbar';
 
     targetLabel = document.createElement('span');
     targetLabel.className = 'vkbd-target-label';
     targetLabel.textContent = '> VIRTUAL_INPUT';
 
-    const closeBtn = document.createElement('button');
+    var closeBtn = document.createElement('button');
     closeBtn.type = 'button';
     closeBtn.className = 'vkbd-close-btn';
     closeBtn.setAttribute('aria-label', 'Close virtual keyboard');
     closeBtn.textContent = '[X] CLOSE';
-    closeBtn.addEventListener('click', closeKeyboard);
+    closeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      closeKeyboard();
+    });
 
     topbar.appendChild(targetLabel);
     topbar.appendChild(closeBtn);
 
     rowsContainer = document.createElement('div');
-    rowsContainer.style.display = 'flex';
-    rowsContainer.style.flexDirection = 'column';
-    rowsContainer.style.gap = '6px';
+    rowsContainer.className = 'vkbd-rows';
 
     inner.appendChild(topbar);
     inner.appendChild(rowsContainer);
     panel.appendChild(inner);
     document.body.appendChild(panel);
 
-    // Prevent stealing focus from input on mousedown
+    // Prevent stealing focus from active input when tapping keys
     panel.addEventListener('mousedown', function (e) {
-      if (e.target.tagName !== 'BUTTON') return;
-      e.preventDefault();
+      if (e.target.closest && e.target.closest('button')) e.preventDefault();
     });
+    panel.addEventListener('touchstart', function (e) {
+      if (e.target.closest && e.target.closest('button')) {
+        // Keep focus on activeInput; trigger click cleanly without blur
+      }
+    }, { passive: true });
 
     renderKeys();
     return panel;
@@ -108,133 +139,153 @@
     if (!rowsContainer) return;
     rowsContainer.innerHTML = '';
 
-    // Always render number row at top
-    const numRowEl = document.createElement('div');
-    numRowEl.className = 'vkbd-row';
-    NUM_ROW.forEach(function (num) {
-      numRowEl.appendChild(makeKeyBtn(num, num));
-    });
-    rowsContainer.appendChild(numRowEl);
-
-    const layout = isSymbols ? SYM_ROWS : ALPHA_ROWS;
-    layout.forEach(function (row) {
-      const rowEl = document.createElement('div');
+    ROWS.forEach(function (row) {
+      var rowEl = document.createElement('div');
       rowEl.className = 'vkbd-row';
-      row.forEach(function (token) {
-        let label = token;
-        let cls = 'vkbd-key';
 
-        if (token === 'SHIFT') {
-          label = isShift ? '⇧ ON' : '⇧';
-          cls += ' vkbd-key-fn' + (isShift ? ' active' : '');
-        } else if (token === 'BACKSPACE') {
-          label = '⌫';
-          cls += ' vkbd-key-fn';
-        } else if (token === 'SYM') {
-          label = '#+=';
-          cls += ' vkbd-key-fn';
-        } else if (token === 'ALPHA') {
-          label = 'ABC';
-          cls += ' vkbd-key-fn';
-        } else if (token === 'SPACE') {
-          label = 'SPACE';
-          cls += ' vkbd-key-space';
-        } else if (token === 'DONE') {
-          label = '✓ DONE';
-          cls += ' vkbd-key-done';
+      row.forEach(function (item) {
+        var btn = document.createElement('button');
+        btn.type = 'button';
+
+        if (typeof item === 'string') {
+          var upper = (isShift !== isCaps); // XOR: Shift inverts Caps Lock for letters
+          var ch = upper ? item.toUpperCase() : item;
+          btn.className = 'vkbd-key';
+          btn.textContent = ch;
+          btn.dataset.token = item;
+          btn.dataset.kind = 'alpha';
+        } else if (Array.isArray(item)) {
+          var primary = isShift ? item[1] : item[0];
+          var secondary = isShift ? item[0] : item[1];
+          btn.className = 'vkbd-key vkbd-key-dual';
+          btn.dataset.normal = item[0];
+          btn.dataset.shifted = item[1];
+          btn.dataset.kind = 'dual';
+
+          var secSpan = document.createElement('span');
+          secSpan.className = 'vkbd-sub';
+          secSpan.textContent = secondary;
+          var priSpan = document.createElement('span');
+          priSpan.className = 'vkbd-main';
+          priSpan.textContent = primary;
+
+          btn.appendChild(secSpan);
+          btn.appendChild(priSpan);
         } else {
-          if (!isSymbols && isShift && /^[a-z]$/.test(token)) {
-            label = token.toUpperCase();
-          }
-          if (token === '{' || token === '}' || token === '_') {
-            cls += ' vkbd-key-flag';
-          }
+          btn.className = 'vkbd-key ' + (item.cls || '');
+          btn.textContent = item.label;
+          btn.dataset.token = item.token;
+          btn.dataset.kind = 'special';
+          if (item.aria) btn.setAttribute('aria-label', item.aria);
+          if (item.token === 'SHIFT' && isShift) btn.classList.add('active');
+          if (item.token === 'CAPS' && isCaps) btn.classList.add('active');
         }
 
-        rowEl.appendChild(makeKeyBtn(token, label, cls));
+        btn.addEventListener('click', function (e) {
+          e.preventDefault();
+          e.stopPropagation();
+          handleButtonPress(btn);
+        });
+
+        rowEl.appendChild(btn);
       });
+
       rowsContainer.appendChild(rowEl);
     });
   }
 
-  function makeKeyBtn(token, label, className) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = className || 'vkbd-key';
-    btn.textContent = label;
-    btn.dataset.key = token;
+  function handleButtonPress(btn) {
+    var kind = btn.dataset.kind;
+    var token = btn.dataset.token;
 
-    if (token === 'BACKSPACE') btn.setAttribute('aria-label', 'Backspace');
-    else if (token === 'SHIFT') btn.setAttribute('aria-label', 'Toggle uppercase');
-    else if (token === 'SPACE') btn.setAttribute('aria-label', 'Space');
-    else if (token === 'DONE') btn.setAttribute('aria-label', 'Done typing');
-    else if (token === 'SYM') btn.setAttribute('aria-label', 'Symbols layer');
-    else if (token === 'ALPHA') btn.setAttribute('aria-label', 'Letters layer');
+    if (kind === 'special') {
+      if (token === 'DONE') {
+        closeKeyboard();
+        return;
+      }
+      if (token === 'SHIFT') {
+        isShift = !isShift;
+        renderKeys();
+        return;
+      }
+      if (token === 'CAPS') {
+        isCaps = !isCaps;
+        renderKeys();
+        return;
+      }
+      if (token === 'BACKSPACE') {
+        applyBackspace();
+        return;
+      }
+      if (token === 'SPACE') {
+        insertText(' ');
+        return;
+      }
+      insertText(token);
+      return;
+    }
 
-    btn.addEventListener('click', function (e) {
-      e.stopPropagation();
-      handleKeyPress(token);
-    });
-    return btn;
+    if (kind === 'dual') {
+      var ch = isShift ? btn.dataset.shifted : btn.dataset.normal;
+      insertText(ch);
+      if (isShift) {
+        isShift = false;
+        renderKeys();
+      }
+      return;
+    }
+
+    if (kind === 'alpha') {
+      var upper = (isShift !== isCaps);
+      var letter = upper ? token.toUpperCase() : token;
+      insertText(letter);
+      if (isShift) {
+        isShift = false;
+        renderKeys();
+      }
+    }
   }
 
-  function handleKeyPress(token) {
-    if (token === 'DONE') {
-      closeKeyboard();
-      return;
-    }
-    if (token === 'SHIFT') {
-      isShift = !isShift;
-      renderKeys();
-      return;
-    }
-    if (token === 'SYM') {
-      isSymbols = true;
-      renderKeys();
-      return;
-    }
-    if (token === 'ALPHA') {
-      isSymbols = false;
-      renderKeys();
-      return;
-    }
-
-    if (!activeInput) return;
-
-    const val = activeInput.value || '';
-    let start = val.length;
-    let end = val.length;
-
+  function getSelectionRange(input) {
+    var val = input.value || '';
+    var start = val.length;
+    var end = val.length;
     try {
-      if (typeof activeInput.selectionStart === 'number') {
-        start = activeInput.selectionStart;
-        end = activeInput.selectionEnd;
+      if (typeof input.selectionStart === 'number') {
+        start = input.selectionStart;
+        end = input.selectionEnd;
       }
     } catch (_) {
-      // Some input types (e.g., email in older browsers) don't expose selectionStart
       start = val.length;
       end = val.length;
     }
+    return { val: val, start: start, end: end };
+  }
 
-    if (token === 'BACKSPACE') {
-      if (start !== end) {
-        activeInput.value = val.slice(0, start) + val.slice(end);
-        setCursor(activeInput, start);
-      } else if (start > 0) {
-        activeInput.value = val.slice(0, start - 1) + val.slice(end);
-        setCursor(activeInput, start - 1);
-      }
-    } else {
-      let ch = token === 'SPACE' ? ' ' : token;
-      if (!isSymbols && isShift && /^[a-z]$/.test(ch)) {
-        ch = ch.toUpperCase();
-      }
-      activeInput.value = val.slice(0, start) + ch + val.slice(end);
-      setCursor(activeInput, start + ch.length);
+  function applyBackspace() {
+    if (!activeInput) return;
+    var sel = getSelectionRange(activeInput);
+    if (sel.start !== sel.end) {
+      activeInput.value = sel.val.slice(0, sel.start) + sel.val.slice(sel.end);
+      setCursor(activeInput, sel.start);
+    } else if (sel.start > 0) {
+      activeInput.value = sel.val.slice(0, sel.start - 1) + sel.val.slice(sel.end);
+      setCursor(activeInput, sel.start - 1);
     }
+    dispatchInputEvents(activeInput);
+  }
 
-    activeInput.dispatchEvent(new Event('input', { bubbles: true }));
-    activeInput.dispatchEvent(new Event('change', { bubbles: true }));
+  function insertText(ch) {
+    if (!activeInput) return;
+    var sel = getSelectionRange(activeInput);
+    activeInput.value = sel.val.slice(0, sel.start) + ch + sel.val.slice(sel.end);
+    setCursor(activeInput, sel.start + ch.length);
+    dispatchInputEvents(activeInput);
+  }
+
+  function dispatchInputEvents(input) {
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.dispatchEvent(new Event('change', { bubbles: true }));
   }
 
   function setCursor(input, pos) {
@@ -243,14 +294,12 @@
       if (typeof input.setSelectionRange === 'function') {
         input.setSelectionRange(pos, pos);
       }
-    } catch (_) {
-      // Ignore if input type doesn't support setSelectionRange
-    }
+    } catch (_) {}
   }
 
   function getFieldLabel(input) {
     if (input.id) {
-      const lbl = document.querySelector('label[for="' + CSS.escape(input.id) + '"]');
+      var lbl = document.querySelector('label[for="' + CSS.escape(input.id) + '"]');
       if (lbl && lbl.textContent.trim()) return '> ' + lbl.textContent.trim();
     }
     if (input.placeholder) return '> ' + input.placeholder;
@@ -258,17 +307,14 @@
     return '> VIRTUAL_INPUT';
   }
 
-  function openKeyboard(input, triggerBtn) {
+  function openKeyboard(input) {
+    if (closeTimer) {
+      clearTimeout(closeTimer);
+      closeTimer = null;
+    }
     createPanel();
 
-    if (activeTrigger && activeTrigger !== triggerBtn) {
-      activeTrigger.classList.remove('active');
-    }
-
     activeInput = input;
-    activeTrigger = triggerBtn;
-    if (activeTrigger) activeTrigger.classList.add('active');
-
     targetLabel.textContent = getFieldLabel(input);
     panel.style.display = 'block';
     panel.setAttribute('aria-hidden', 'false');
@@ -276,22 +322,17 @@
     requestAnimationFrame(function () {
       panel.classList.add('open');
 
-      // Add bottom padding to body so page can scroll input above keyboard
       if (!savedBodyPaddingBottom) {
         savedBodyPaddingBottom = document.body.style.paddingBottom || '';
       }
-      const panelHeight = panel.offsetHeight || 240;
+      var panelHeight = panel.offsetHeight || 260;
       document.body.style.paddingBottom = panelHeight + 24 + 'px';
 
-      // Ensure the active input stays visible above the keyboard
-      const rect = input.getBoundingClientRect();
-      const visibleBottom = window.innerHeight - panelHeight - 16;
+      var rect = input.getBoundingClientRect();
+      var visibleBottom = window.innerHeight - panelHeight - 16;
       if (rect.bottom > visibleBottom || rect.top < 16) {
         input.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      try {
-        input.focus({ preventScroll: true });
-      } catch (_) {}
     });
   }
 
@@ -299,75 +340,37 @@
     if (!panel || !panel.classList.contains('open')) return;
     panel.classList.remove('open');
     panel.setAttribute('aria-hidden', 'true');
-    if (activeTrigger) {
-      activeTrigger.classList.remove('active');
-    }
     document.body.style.paddingBottom = savedBodyPaddingBottom;
     savedBodyPaddingBottom = '';
-    const lastInput = activeInput;
     activeInput = null;
-    activeTrigger = null;
-    setTimeout(function () {
+    closeTimer = setTimeout(function () {
       if (panel && !panel.classList.contains('open')) {
         panel.style.display = 'none';
       }
     }, 230);
-    if (lastInput) {
-      try {
-        lastInput.focus({ preventScroll: true });
-      } catch (_) {}
-    }
   }
 
   function attachToInput(input) {
-    if (!isEligibleInput(input) || input.dataset.vkbdWrapped === '1') return;
-    input.dataset.vkbdWrapped = '1';
-    input.classList.add('vkbd-attached');
+    if (!isEligibleInput(input) || input.dataset.vkbdAttached === '1') return;
+    input.dataset.vkbdAttached = '1';
+    input.setAttribute('inputmode', 'none');
 
-    const wrap = document.createElement('div');
-    wrap.className = 'vkbd-input-wrap';
-
-    // Preserve inline max-width / width constraints on the wrapper so desktop layout stays identical
-    if (input.style.maxWidth) {
-      wrap.style.maxWidth = input.style.maxWidth;
-    }
-
-    const parent = input.parentNode;
-    parent.insertBefore(wrap, input);
-    wrap.appendChild(input);
-
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'vkbd-trigger-btn';
-    btn.setAttribute('aria-label', 'Open on-screen keyboard for this field');
-    btn.title = 'On-screen keyboard';
-    btn.innerHTML = KEYBOARD_SVG;
-
-    btn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      if (activeInput === input && panel && panel.classList.contains('open')) {
-        closeKeyboard();
-      } else {
-        openKeyboard(input, btn);
-      }
+    input.addEventListener('focus', function () {
+      openKeyboard(input);
     });
-
-    wrap.appendChild(btn);
   }
 
   function scanInputs(root) {
-    const scope = root || document;
-    const inputs = scope.querySelectorAll('input');
+    var scope = root || document;
+    var inputs = scope.querySelectorAll('input');
     inputs.forEach(attachToInput);
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     scanInputs(document);
 
-    // Watch for dynamically added inputs
     if (typeof MutationObserver !== 'undefined') {
-      const observer = new MutationObserver(function (mutations) {
+      var observer = new MutationObserver(function (mutations) {
         mutations.forEach(function (m) {
           m.addedNodes.forEach(function (node) {
             if (node.nodeType !== 1) return;
@@ -379,19 +382,17 @@
       observer.observe(document.body, { childList: true, subtree: true });
     }
 
-    // Close on Escape
     document.addEventListener('keydown', function (e) {
       if (e.key === 'Escape' && panel && panel.classList.contains('open')) {
         closeKeyboard();
       }
     });
 
-    // Close on outside click
+    // Close when tapping outside the keyboard panel and outside any eligible input
     document.addEventListener('click', function (e) {
       if (!panel || !panel.classList.contains('open')) return;
       if (panel.contains(e.target)) return;
-      if (e.target.closest && e.target.closest('.vkbd-trigger-btn')) return;
-      if (e.target === activeInput) return;
+      if (e.target === activeInput || isEligibleInput(e.target)) return;
       closeKeyboard();
     });
   });

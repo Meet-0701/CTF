@@ -1,62 +1,8 @@
 /* ==========================================================================
-   Universal On-Screen Virtual Keyboard (Terminal Noir Theme)
+   Universal On-Screen PC QWERTY Virtual Keyboard (Terminal Noir Theme)
+   Rendered ONLY when virtual-keyboard.js detects a mobile/touch device.
    Uses only existing CSS variables & fonts from styles.css.
    ========================================================================== */
-
-.vkbd-input-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  width: 100%;
-  min-width: 0;
-}
-
-.flag-prompt-container .vkbd-input-wrap {
-  flex: 1;
-  min-width: 0;
-}
-
-.vkbd-input-wrap > input.vkbd-attached {
-  padding-right: 40px !important;
-  width: 100%;
-}
-
-.vkbd-trigger-btn {
-  position: absolute;
-  right: 6px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 30px;
-  height: 30px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid transparent;
-  border-radius: 3px;
-  color: var(--accent);
-  opacity: 0.7;
-  cursor: pointer;
-  padding: 0;
-  z-index: 2;
-  transition: opacity 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
-}
-
-.vkbd-trigger-btn:hover,
-.vkbd-trigger-btn:focus-visible,
-.vkbd-trigger-btn.active {
-  opacity: 1;
-  background: rgba(0, 255, 178, 0.08);
-  border-color: var(--border-color-glow);
-  box-shadow: 0 0 8px var(--accent-glow);
-  outline: none;
-}
-
-body.admin-theme .vkbd-trigger-btn:hover,
-body.admin-theme .vkbd-trigger-btn:focus-visible,
-body.admin-theme .vkbd-trigger-btn.active {
-  background: rgba(255, 182, 39, 0.1);
-}
 
 /* Fixed Bottom Keyboard Panel */
 .vkbd-panel {
@@ -68,8 +14,8 @@ body.admin-theme .vkbd-trigger-btn.active {
   background: rgba(10, 15, 25, 0.98);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--accent);
-  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.75), 0 0 20px var(--accent-glow);
-  padding: 8px 10px calc(10px + env(safe-area-inset-bottom, 0px));
+  box-shadow: 0 -8px 32px rgba(0, 0, 0, 0.78), 0 0 20px var(--accent-glow);
+  padding: 6px 6px calc(8px + env(safe-area-inset-bottom, 0px));
   font-family: 'JetBrains Mono', 'Courier New', monospace;
   user-select: none;
   -webkit-user-select: none;
@@ -84,11 +30,11 @@ body.admin-theme .vkbd-trigger-btn.active {
 }
 
 .vkbd-inner {
-  max-width: 780px;
+  max-width: 860px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .vkbd-topbar {
@@ -97,7 +43,7 @@ body.admin-theme .vkbd-trigger-btn.active {
   align-items: center;
   padding: 2px 4px 4px;
   border-bottom: 1px solid var(--border-color);
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   color: var(--text-muted);
 }
 
@@ -115,8 +61,8 @@ body.admin-theme .vkbd-trigger-btn.active {
   border: 1px solid var(--border-color);
   color: var(--text-primary);
   font-family: inherit;
-  font-size: 0.72rem;
-  padding: 4px 10px;
+  font-size: 0.7rem;
+  padding: 3px 8px;
   cursor: pointer;
   border-radius: 2px;
   transition: all 0.15s ease;
@@ -127,31 +73,38 @@ body.admin-theme .vkbd-trigger-btn.active {
   color: var(--accent);
 }
 
+.vkbd-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .vkbd-row {
   display: flex;
   justify-content: center;
-  gap: 5px;
+  gap: 3px;
   width: 100%;
 }
 
 .vkbd-key {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
-  height: 42px;
+  height: 40px;
   background: var(--surface-bg);
   color: var(--text-primary);
   border: 1px solid var(--border-color);
   border-radius: 3px;
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  padding: 0 4px;
+  padding: 0 2px;
   touch-action: manipulation;
-  transition: background-color 0.1s ease, border-color 0.1s ease, box-shadow 0.1s ease, transform 0.05s ease;
+  transition: background-color 0.08s ease, border-color 0.08s ease, box-shadow 0.08s ease, transform 0.05s ease;
 }
 
 .vkbd-key:hover {
@@ -168,44 +121,93 @@ body.admin-theme .vkbd-key:hover {
   background: var(--accent);
   color: var(--base-bg);
   border-color: var(--accent);
-  box-shadow: 0 0 12px var(--accent-glow);
+  box-shadow: 0 0 10px var(--accent-glow);
   transform: scale(0.95);
 }
 
+/* Dual-legend PC keys (1/!, -/_, [/ {, etc.) */
+.vkbd-key-dual {
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1;
+  padding-top: 2px;
+}
+
+.vkbd-key-dual .vkbd-sub {
+  font-size: 0.56rem;
+  color: var(--text-muted);
+  line-height: 1;
+  margin-bottom: 1px;
+}
+
+.vkbd-key-dual .vkbd-main {
+  font-size: 0.82rem;
+  line-height: 1.05;
+}
+
+/* Modifier & Function Keys */
 .vkbd-key-fn {
-  flex: 1.4 1 0;
-  font-size: 0.78rem;
+  flex: 1.45 1 0;
+  font-size: 0.68rem;
   color: var(--accent-secondary);
   border-color: rgba(45, 212, 255, 0.25);
 }
 
+.vkbd-key-bksp {
+  flex: 1.6 1 0;
+  font-size: 0.9rem;
+}
+
+.vkbd-key-caps {
+  flex: 1.55 1 0;
+}
+
+.vkbd-key-shift {
+  flex: 1.85 1 0;
+}
+
+.vkbd-key-shift-r {
+  flex: 1.25 1 0;
+}
+
 .vkbd-key-fn.active {
-  background: rgba(45, 212, 255, 0.18);
+  background: rgba(45, 212, 255, 0.2);
   border-color: var(--accent-secondary);
   box-shadow: 0 0 8px var(--accent-secondary-glow);
+  color: #fff;
 }
 
 .vkbd-key-flag {
+  flex: 1 1 0;
   color: var(--accent);
   border-color: var(--border-color-glow);
   font-weight: 700;
 }
 
+.vkbd-key-sym {
+  flex: 1 1 0;
+  color: var(--text-primary);
+}
+
 .vkbd-key-space {
-  flex: 3.5 1 0;
-  font-size: 0.75rem;
+  flex: 5.5 1 0;
+  font-size: 0.72rem;
   letter-spacing: 1px;
   color: var(--text-muted);
 }
 
 .vkbd-key-done {
-  flex: 1.8 1 0;
+  flex: 1.85 1 0;
   background: rgba(0, 255, 178, 0.12);
   border-color: var(--accent);
   color: var(--accent);
-  font-size: 0.78rem;
+  font-size: 0.7rem;
   font-weight: 700;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.4px;
+}
+
+.vkbd-key-enter {
+  flex: 1.75 1 0;
 }
 
 body.admin-theme .vkbd-key-done {
@@ -219,26 +221,29 @@ body.admin-theme .vkbd-key-done {
 
 @media (max-width: 480px) {
   .vkbd-panel {
-    padding: 6px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+    padding: 5px 3px calc(7px + env(safe-area-inset-bottom, 0px));
   }
 
   .vkbd-row {
-    gap: 3px;
+    gap: 2px;
   }
 
   .vkbd-key {
-    height: 40px;
-    font-size: 0.85rem;
-    padding: 0 2px;
+    height: 36px;
+    font-size: 0.78rem;
+    padding: 0 1px;
+  }
+
+  .vkbd-key-dual .vkbd-sub {
+    font-size: 0.5rem;
+  }
+
+  .vkbd-key-dual .vkbd-main {
+    font-size: 0.74rem;
   }
 
   .vkbd-key-fn,
   .vkbd-key-done {
-    font-size: 0.7rem;
-  }
-
-  .vkbd-trigger-btn {
-    width: 34px;
-    height: 34px;
+    font-size: 0.6rem;
   }
 }
